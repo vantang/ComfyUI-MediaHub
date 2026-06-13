@@ -1,0 +1,9 @@
+# Development-only files. Runtime code, README, LICENSE, and user workflows
+# remain in the Registry package.
+.github/
+.omx/
+docs/
+scripts/
+tests/
+AGENTS.md
+assets/mediahub-logo-source.png

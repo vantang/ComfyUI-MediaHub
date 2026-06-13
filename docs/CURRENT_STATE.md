@@ -367,9 +367,22 @@ Verified during Seed Volcengine provider implementation (2026-06-13):
 
 Remaining unverified boundaries:
 - Paid Seed Volcengine live verification with a real ARK_API_KEY.
-- UI workflow examples for Seed Volcengine (T2I, I2I, T2V, I2V).
-- API smoke fixtures for Seed Volcengine.
-- ComfyUI backend restart and node loading verification.
+
+Verified during release-metadata preparation (2026-06-13):
+
+- The immutable Registry node ID is planned as `mediahub-cloud`; Registry
+  publisher `vantang` is active.
+- MIT license, Registry metadata, English README, Chinese README, contribution
+  guide, generated logo/banner assets, and `.comfyignore` were prepared.
+- Seed Volcengine I2V now declares mode-dependent `last_frame_image` as an
+  optional ComfyUI input; runtime validation still requires it for
+  `first_last_frame`.
+- `221` pytest tests passed.
+- Python compilation, JavaScript syntax, and all workflow JSON checks passed.
+- A restarted ComfyUI `0.24.0` backend loaded the current provider set,
+  including Bailian CN.
+- `scripts/smoke_comfyui.py` confirmed all API workflow structures were
+  accepted by the restarted backend.
 
 ## Random Generation Cache Behavior
 

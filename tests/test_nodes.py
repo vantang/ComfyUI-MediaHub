@@ -61,6 +61,14 @@ def test_api_key_node_is_password_and_connectable():
     assert nodes.MediaHubAPIKey().get_api_key("secret") == ("secret",)
 
 
+def test_seed_volcengine_i2v_last_frame_is_optional():
+    input_types = nodes.SeedVolcengineI2VConfig.INPUT_TYPES()
+
+    assert "first_frame_image" in input_types["required"]
+    assert "last_frame_image" not in input_types["required"]
+    assert "last_frame_image" in input_types["optional"]
+
+
 def test_old_nodes_are_removed_and_new_nodes_are_exported():
     assert "MediaHubTextToImage" not in nodes.NODE_CLASS_MAPPINGS
     assert "MediaHubT2VSubmit" not in nodes.NODE_CLASS_MAPPINGS

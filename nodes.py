@@ -175,9 +175,8 @@ def _seed_video_inputs(with_image=False):
             "seed": ("INT", {"default": -1, "min": -1, "max": 4294967295}),
             "watermark": ("BOOLEAN", {"default": False}),
             "generate_audio": ("BOOLEAN", {"default": True}),
-            "last_frame_image": IMAGE_INPUT,
         }
-        return {"required": required}
+        return {"required": required, "optional": {"last_frame_image": IMAGE_INPUT}}
     required = {
         "prompt": PROMPT_INPUT,
         "model": (models,),

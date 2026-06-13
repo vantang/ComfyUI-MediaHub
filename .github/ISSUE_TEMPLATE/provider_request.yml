@@ -1,0 +1,32 @@
+name: Provider request
+description: Request or propose a new provider or operation
+title: "[Provider]: "
+labels:
+  - enhancement
+body:
+  - type: input
+    id: provider
+    attributes:
+      label: Provider, region, and operation
+      placeholder: Provider Global - image-to-image
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Official API documentation
+      description: Link current official API documentation, not a third-party summary.
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: Why this integration is useful
+    validations:
+      required: true
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I may be able to help implement or live-test this provider.
