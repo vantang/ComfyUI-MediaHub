@@ -21,14 +21,20 @@ the `MediaHub` top level.
 
 ## User Workflow Layout
 
-- Put user inputs on the left, provider configuration in the middle, and
-  execution plus outputs on the right.
+- Put only user-owned prompt/source media inputs on the left.
+- Put the complete portable integration block in the middle: API Key, provider
+  config, and generic Generate/Submit/Resolve execution nodes.
+- Put only Preview/Save output nodes on the right.
 - Use the exact groups `Inputs / 输入`, `Provider Config / 配置`, and
   `Outputs / 输出`.
 - Keep `MediaHub API Key` compact, with its password input and visibility
   control on one row.
 - Do not use the row-major API fixture structure as a user-facing layout.
 - Run `scripts/layout_examples.py` and keep the workflow layout test passing.
+- The middle block should be understandable and reusable as the part a user
+  copies into an existing workflow.
+- Keep every sample connection flowing left to right; do not introduce
+  backwards or looping wires for internal execution steps.
 
 ## Adding a New Media Family
 

@@ -25,8 +25,9 @@ Last updated: 2026-06-13
 
 ## Current UI Contract
 
-- User-facing workflows use three left-to-right regions: inputs, provider
-  configuration, and execution/outputs.
+- User-facing workflows use three left-to-right regions: user-owned prompt and
+  source-media inputs; a portable MediaHub block containing API Key, provider
+  configuration, and execution; and Preview/Save outputs.
 - `MediaHub API Key` uses one compact row containing the masked password input
   and visibility toggle.
 - Provider config nodes are grouped under
@@ -185,8 +186,10 @@ Verified during the provider-isolation and Agnes integration on 2026-06-13:
 Verified during the workflow-layout and media-family-isolation follow-up on
 2026-06-13:
 
-- `123` pytest tests passed.
+- `124` pytest tests passed.
 - All eight user-facing workflows use the canonical input/config/output layout.
+- All sample connections flow left to right through a portable middle
+  integration block.
 - The API Key node is compact and keeps its password field and visibility
   control on one row.
 - A restarted ComfyUI backend exposed provider config nodes under

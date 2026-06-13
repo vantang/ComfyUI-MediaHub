@@ -97,8 +97,10 @@
   shifting every later parameter. Collapse widgets visually with `computeSize`
   and a non-drawing hidden widget type while preserving serialization.
 - User-facing workflows must use a clear left-to-right three-region layout:
-  inputs on the left, provider configuration in the middle, and execution plus
-  outputs on the right. API-format smoke fixtures are not UI layout templates.
+  user-owned prompt/source media inputs on the left; a portable integration
+  block containing API Key, provider config, and execution nodes in the middle;
+  preview/save outputs on the right. API-format smoke fixtures are not UI
+  layout templates.
 - Provider-specific config nodes belong under
   `MediaHub/Provider/<Provider>/<Media Family>`. Keep the `MediaHub` top level
   limited to provider-neutral media execution categories and shared inputs.

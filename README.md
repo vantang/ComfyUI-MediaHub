@@ -47,8 +47,9 @@ ln -s /path/to/ComfyUI-MediaHub ~/ComfyUI/custom_nodes/ComfyUI-MediaHub
 ```
 
 重启 ComfyUI 后，从 `MediaHub` 分类添加节点。`examples/` 包含每个已支持路径的
-可导入 UI workflow。示例统一按左侧输入、中间 Provider 配置、右侧执行与输出
-排列；`tests/fixtures/` 中的 API workflow 仅用于自动化测试。
+可导入 UI workflow。示例统一按左侧 Prompt/源媒体、中间可移植的 MediaHub
+配置与执行块、右侧 Preview/Save 输出排列；`tests/fixtures/` 中的 API workflow
+仅用于自动化测试。
 
 ## API Key 风险
 

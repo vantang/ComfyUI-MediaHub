@@ -6,7 +6,7 @@
       "id": 1,
       "type": "MediaHubAPIKey",
       "pos": [
-        80,
+        620,
         100
       ],
       "size": [
@@ -39,7 +39,7 @@
       "type": "PrimitiveStringMultiline",
       "pos": [
         80,
-        220
+        140
       ],
       "size": [
         420,
@@ -71,7 +71,7 @@
       "type": "MiniMaxCNT2IConfig",
       "pos": [
         620,
-        140
+        240
       ],
       "size": [
         420,
@@ -121,8 +121,8 @@
       "id": 4,
       "type": "MediaHubGenerateImage",
       "pos": [
-        1160,
-        140
+        1120,
+        260
       ],
       "size": [
         360,
@@ -174,8 +174,8 @@
       "id": 5,
       "type": "PreviewImage",
       "pos": [
-        1160,
-        350
+        1900,
+        220
       ],
       "size": [
         460,
@@ -252,7 +252,7 @@
       "bounding": [
         580,
         40,
-        500,
+        1260,
         780
       ],
       "color": "#9e7b3f",
@@ -263,7 +263,7 @@
       "id": 3,
       "title": "Outputs / 输出",
       "bounding": [
-        1120,
+        1860,
         40,
         540,
         780

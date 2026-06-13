@@ -23,9 +23,11 @@ Last updated: 2026-06-13
 
 ## Current Workflow Standard
 
-- Left region: prompt, API Key, and source media inputs.
-- Middle region: exactly one provider-specific config node.
-- Right region: provider-neutral execution and preview/save output nodes.
+- Left region: only prompt and source media nodes already owned by the user's
+  workflow.
+- Middle region: the complete portable MediaHub integration block: API Key,
+  provider config, and generic Generate/Submit/Resolve execution nodes.
+- Right region: only Preview/Save output nodes.
 - `scripts/layout_examples.py` applies the canonical layout, and tests lock it.
 
 ## Media-Family Isolation

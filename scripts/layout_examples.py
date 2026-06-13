@@ -9,17 +9,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 INPUT_X = 80
 CONFIG_X = 620
-OUTPUT_X = 1160
+EXECUTION_X = 1120
+RESOLVE_X = 1500
+OUTPUT_X = 1900
 
 NODE_LAYOUT = {
-    "MediaHubAPIKey": (INPUT_X, 100, 340, 72),
-    "PrimitiveStringMultiline": (INPUT_X, 220, 420, 170),
-    "LoadImage": (INPUT_X, 450, 420, 320),
-    "MediaHubGenerateImage": (OUTPUT_X, 140, 360, 130),
-    "MediaHubSubmitVideo": (OUTPUT_X, 100, 360, 130),
-    "MediaHubResolveVideo": (OUTPUT_X, 300, 360, 140),
-    "PreviewImage": (OUTPUT_X, 350, 460, 380),
-    "SaveVideo": (OUTPUT_X, 520, 420, 220),
+    "PrimitiveStringMultiline": (INPUT_X, 140, 420, 170),
+    "LoadImage": (INPUT_X, 390, 420, 320),
+    "MediaHubAPIKey": (CONFIG_X, 100, 340, 72),
+    "MediaHubGenerateImage": (EXECUTION_X, 260, 360, 130),
+    "MediaHubSubmitVideo": (EXECUTION_X, 300, 320, 130),
+    "MediaHubResolveVideo": (RESOLVE_X, 300, 320, 140),
+    "PreviewImage": (OUTPUT_X, 220, 460, 380),
+    "SaveVideo": (OUTPUT_X, 300, 420, 220),
 }
 
 GROUPS = [
@@ -34,7 +36,7 @@ GROUPS = [
     {
         "id": 2,
         "title": "Provider Config / 配置",
-        "bounding": [580, 40, 500, 780],
+        "bounding": [580, 40, 1260, 780],
         "color": "#9e7b3f",
         "font_size": 24,
         "flags": {},
@@ -42,7 +44,7 @@ GROUPS = [
     {
         "id": 3,
         "title": "Outputs / 输出",
-        "bounding": [1120, 40, 540, 780],
+        "bounding": [1860, 40, 540, 780],
         "color": "#4b8a55",
         "font_size": 24,
         "flags": {},
@@ -55,7 +57,7 @@ def layout_workflow(path: Path) -> None:
     for node in workflow["nodes"]:
         node_type = node["type"]
         if node_type.endswith("Config"):
-            node["pos"] = [CONFIG_X, 140]
+            node["pos"] = [CONFIG_X, 240]
             node["size"] = [420, max(node["size"][1], 300)]
             continue
         if node_type in NODE_LAYOUT:

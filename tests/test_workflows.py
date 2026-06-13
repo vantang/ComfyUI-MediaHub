@@ -50,26 +50,34 @@ def test_user_workflows_follow_three_region_layout():
         groups = {group["title"]: group for group in workflow["groups"]}
         assert set(groups) == {"Inputs / 输入", "Provider Config / 配置", "Outputs / 输出"}
 
-        by_type = {item["type"]: item for item in workflow["nodes"]}
-        assert by_type["MediaHubAPIKey"]["pos"][0] < 500
-        assert by_type["MediaHubAPIKey"]["size"][1] <= 90
-
-        config = next(
-            item
-            for item in workflow["nodes"]
-            if item["type"].endswith("Config")
-        )
-        assert 500 <= config["pos"][0] < 1050
-
-        execution_types = {
+        input_types = {"PrimitiveStringMultiline", "LoadImage"}
+        config_types = {
+            "MediaHubAPIKey",
             "MediaHubGenerateImage",
             "MediaHubSubmitVideo",
             "MediaHubResolveVideo",
-            "PreviewImage",
-            "SaveVideo",
         }
-        execution_nodes = [
-            item for item in workflow["nodes"] if item["type"] in execution_types
-        ]
-        assert execution_nodes
-        assert all(item["pos"][0] >= 1050 for item in execution_nodes)
+        output_types = {"PreviewImage", "SaveVideo"}
+
+        for item in workflow["nodes"]:
+            node_type = item["type"]
+            if node_type in input_types:
+                assert item["pos"][0] < 580
+            elif node_type.endswith("Config") or node_type in config_types:
+                assert 580 <= item["pos"][0] < 1860
+            elif node_type in output_types:
+                assert item["pos"][0] >= 1860
+            else:
+                raise AssertionError((path.name, node_type))
+
+        api_key = next(item for item in workflow["nodes"] if item["type"] == "MediaHubAPIKey")
+        assert api_key["size"][1] <= 90
+
+
+def test_user_workflow_links_flow_left_to_right():
+    for path in (ROOT / "examples").glob("*_preview.json"):
+        workflow = json.loads(path.read_text())
+        x_by_id = {item["id"]: item["pos"][0] for item in workflow["nodes"]}
+        for link in workflow["links"]:
+            _, origin_id, _, target_id, _, _ = link
+            assert x_by_id[origin_id] < x_by_id[target_id], (path.name, link)

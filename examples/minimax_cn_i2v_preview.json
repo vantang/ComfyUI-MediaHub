@@ -6,7 +6,7 @@
       "id": 1,
       "type": "MediaHubAPIKey",
       "pos": [
-        80,
+        620,
         100
       ],
       "size": [
@@ -40,7 +40,7 @@
       "type": "PrimitiveStringMultiline",
       "pos": [
         80,
-        220
+        140
       ],
       "size": [
         420,
@@ -72,7 +72,7 @@
       "type": "LoadImage",
       "pos": [
         80,
-        450
+        390
       ],
       "size": [
         420,
@@ -110,7 +110,7 @@
       "type": "MiniMaxCNI2VConfig",
       "pos": [
         620,
-        140
+        240
       ],
       "size": [
         420,
@@ -158,11 +158,11 @@
       "id": 5,
       "type": "MediaHubSubmitVideo",
       "pos": [
-        1160,
-        100
+        1120,
+        300
       ],
       "size": [
-        360,
+        320,
         130
       ],
       "flags": {},
@@ -205,11 +205,11 @@
       "id": 6,
       "type": "MediaHubResolveVideo",
       "pos": [
-        1160,
+        1500,
         300
       ],
       "size": [
-        360,
+        320,
         140
       ],
       "flags": {},
@@ -258,8 +258,8 @@
       "id": 7,
       "type": "SaveVideo",
       "pos": [
-        1160,
-        520
+        1900,
+        300
       ],
       "size": [
         420,
@@ -364,7 +364,7 @@
       "bounding": [
         580,
         40,
-        500,
+        1260,
         780
       ],
       "color": "#9e7b3f",
@@ -375,7 +375,7 @@
       "id": 3,
       "title": "Outputs / 输出",
       "bounding": [
-        1120,
+        1860,
         40,
         540,
         780
