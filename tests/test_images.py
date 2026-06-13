@@ -1,3 +1,4 @@
+import base64
 from io import BytesIO
 
 import torch
@@ -6,6 +7,7 @@ from PIL import Image
 from mediahub.images import (
     image_bytes_to_tensor,
     image_sources_to_tensor_batch,
+    image_tensor_to_base64_data_url,
 )
 
 
@@ -73,3 +75,35 @@ def test_image_sources_to_tensor_batch_rejects_non_image_content_type():
         assert "not an image" in str(exc)
     else:
         raise AssertionError("Expected non-image response to be rejected")
+
+
+def test_image_tensor_to_base64_data_url_converts_single_image():
+    tensor = torch.zeros((1, 4, 6, 3), dtype=torch.float32)
+    tensor[0, :, :, 0] = 1.0
+
+    urls = image_tensor_to_base64_data_url(tensor)
+
+    assert len(urls) == 1
+    assert urls[0].startswith("data:image/jpeg;base64,")
+    raw = base64.b64decode(urls[0].split(",", 1)[1])
+    with Image.open(BytesIO(raw)) as img:
+        assert img.mode == "RGB"
+        assert img.size == (6, 4)
+
+
+def test_image_tensor_to_base64_data_url_converts_batch():
+    tensor = torch.ones((3, 2, 2, 3), dtype=torch.float32)
+
+    urls = image_tensor_to_base64_data_url(tensor)
+
+    assert len(urls) == 3
+    for url in urls:
+        assert url.startswith("data:image/jpeg;base64,")
+
+
+def test_image_tensor_to_base64_data_url_rejects_wrong_shape():
+    import pytest
+
+    tensor = torch.zeros((1, 4, 3), dtype=torch.float32)
+    with pytest.raises(ValueError, match="IMAGE tensor"):
+        image_tensor_to_base64_data_url(tensor)

@@ -3,6 +3,24 @@ import { app } from "../../scripts/app.js";
 const MINIMAX_CN_RATIOS = ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"];
 const MINIMAX_CN_LIVE_RATIOS = MINIMAX_CN_RATIOS.filter((ratio) => ratio !== "21:9");
 
+// T2V model -> supported resolutions (first is default)
+const T2V_MODEL_RESOLUTIONS = {
+    "MiniMax-Hailuo-2.3": ["768P", "1080P"],
+    "MiniMax-Hailuo-02": ["768P", "1080P"],
+    "T2V-01-Director": ["720P"],
+    "T2V-01": ["720P"],
+};
+// "model|resolution" -> supported durations
+const T2V_DURATIONS = {
+    "MiniMax-Hailuo-2.3|768P": [6, 10],
+    "MiniMax-Hailuo-2.3|1080P": [6],
+    "MiniMax-Hailuo-02|768P": [6, 10],
+    "MiniMax-Hailuo-02|1080P": [6],
+    "T2V-01-Director|720P": [6],
+    "T2V-01|720P": [6],
+};
+const T2V_FAST_PRETREATMENT_MODELS = ["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-02"];
+
 function findWidget(node, name) {
     return node.widgets?.find((widget) => widget.name === name);
 }
@@ -45,6 +63,13 @@ function scheduleMiniMaxCNWidgetUpdate(node) {
     });
 }
 
+function scheduleT2VWidgetUpdate(node) {
+    requestAnimationFrame(() => {
+        updateT2VWidgets(node);
+        requestAnimationFrame(() => updateT2VWidgets(node));
+    });
+}
+
 function updateMiniMaxCNWidgets(node) {
     const provider = findWidget(node, "provider")?.value;
     if (provider !== "MiniMax CN") return;
@@ -71,6 +96,56 @@ function updateMiniMaxCNWidgets(node) {
     setWidgetVisible(node, "use_style", isLive);
     setWidgetVisible(node, "style_type", isLive && useStyle);
     setWidgetVisible(node, "style_weight", isLive && useStyle);
+    refreshNodeSize(node);
+}
+
+function updateI2IWidgets(node) {
+    const provider = findWidget(node, "provider")?.value;
+    if (provider !== "MiniMax CN") return;
+
+    const model = findWidget(node, "model")?.value;
+    const useSeed = findWidget(node, "use_seed")?.value;
+    const useStyle = findWidget(node, "use_style")?.value;
+    const isLive = model === "image-01-live";
+
+    setComboValues(
+        findWidget(node, "aspect_ratio"),
+        isLive ? MINIMAX_CN_LIVE_RATIOS : MINIMAX_CN_RATIOS,
+    );
+
+    setWidgetVisible(node, "width", false);
+    setWidgetVisible(node, "height", false);
+    setWidgetVisible(node, "seed", useSeed);
+    setWidgetVisible(node, "use_style", isLive);
+    setWidgetVisible(node, "style_type", isLive && useStyle);
+    setWidgetVisible(node, "style_weight", isLive && useStyle);
+    refreshNodeSize(node);
+}
+
+function updateT2VWidgets(node) {
+    const provider = findWidget(node, "provider")?.value;
+    if (provider !== "MiniMax CN") return;
+
+    const model = findWidget(node, "model")?.value;
+    const resolutions = T2V_MODEL_RESOLUTIONS[model] || ["768P"];
+    const resolutionWidget = findWidget(node, "resolution");
+    setComboValues(resolutionWidget, resolutions);
+
+    const resolution = resolutionWidget?.value;
+    const durations = T2V_DURATIONS[`${model}|${resolution}`] || [6];
+    const durationWidget = findWidget(node, "duration");
+    setComboValues(durationWidget, durations);
+    if (durationWidget && !durations.includes(durationWidget.value)) {
+        durationWidget.value = durations[durations.length - 1];
+    }
+
+    const supportsFast = T2V_FAST_PRETREATMENT_MODELS.includes(model);
+    setWidgetVisible(node, "fast_pretreatment", supportsFast);
+    if (!supportsFast) {
+        const fastWidget = findWidget(node, "fast_pretreatment");
+        if (fastWidget) fastWidget.value = false;
+    }
+
     refreshNodeSize(node);
 }
 
@@ -135,6 +210,37 @@ app.registerExtension({
                 scheduleMiniMaxCNWidgetUpdate(this);
             };
             scheduleMiniMaxCNWidgetUpdate(node);
+        }
+
+        if (node.comfyClass === "MediaHubImageToImage") {
+            wrapWidgetCallback(node, "provider", updateI2IWidgets);
+            wrapWidgetCallback(node, "model", updateI2IWidgets);
+            wrapWidgetCallback(node, "use_seed", updateI2IWidgets);
+            wrapWidgetCallback(node, "use_style", updateI2IWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                requestAnimationFrame(() => {
+                    updateI2IWidgets(this);
+                    requestAnimationFrame(() => updateI2IWidgets(this));
+                });
+            };
+            requestAnimationFrame(() => {
+                updateI2IWidgets(node);
+                requestAnimationFrame(() => updateI2IWidgets(node));
+            });
+        }
+
+        if (node.comfyClass === "MediaHubT2VSubmit") {
+            wrapWidgetCallback(node, "provider", updateT2VWidgets);
+            wrapWidgetCallback(node, "model", updateT2VWidgets);
+            wrapWidgetCallback(node, "resolution", updateT2VWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleT2VWidgetUpdate(this);
+            };
+            scheduleT2VWidgetUpdate(node);
         }
 
         if (node.comfyClass === "MediaHubAPIKey") {

@@ -1,0 +1,60 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {
+      "api_key": ""
+    }
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "A girl looking into the distance from a library window"
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1.jpg"
+    }
+  },
+  "4": {
+    "class_type": "MediaHubImageToImage",
+    "inputs": {
+      "provider": "MiniMax CN",
+      "api_key": [
+        "1",
+        0
+      ],
+      "prompt": [
+        "2",
+        0
+      ],
+      "subject_image": [
+        "3",
+        0
+      ],
+      "model": "image-01",
+      "aspect_ratio": "16:9",
+      "width": 1024,
+      "height": 1024,
+      "use_seed": true,
+      "seed": 42,
+      "n": 1,
+      "response_format": "url",
+      "prompt_optimizer": false,
+      "aigc_watermark": false,
+      "use_style": false,
+      "style_type": "漫画",
+      "style_weight": 0.8
+    }
+  },
+  "5": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ]
+    }
+  }
+}

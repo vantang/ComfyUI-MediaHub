@@ -8,6 +8,29 @@ import torch
 from PIL import Image, UnidentifiedImageError
 
 
+def image_tensor_to_base64_data_url(tensor: torch.Tensor) -> list[str]:
+    """Convert a ComfyUI IMAGE tensor to JPEG base64 data URLs.
+
+    ComfyUI IMAGE tensors are ``[B, H, W, C]`` with ``float32`` values in
+    ``0..1``.  Each image in the batch becomes one
+    ``data:image/jpeg;base64,...`` string suitable for MiniMax CN
+    ``subject_reference[].image_file``.
+    """
+    if tensor.ndim != 4 or tensor.shape[-1] != 3:
+        raise ValueError(
+            f"Expected IMAGE tensor [B, H, W, C], got shape {tuple(tensor.shape)}"
+        )
+
+    data_urls: list[str] = []
+    for i in range(tensor.shape[0]):
+        arr = (tensor[i].clamp(0, 1) * 255).to(torch.uint8).cpu().numpy()
+        buf = BytesIO()
+        Image.fromarray(arr, "RGB").save(buf, format="JPEG", quality=95)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        data_urls.append(f"data:image/jpeg;base64,{b64}")
+    return data_urls
+
+
 def image_bytes_to_tensor(content: bytes) -> torch.Tensor:
     try:
         with Image.open(BytesIO(content)) as image:

@@ -99,6 +99,57 @@
   unchanged visible inputs must still execute a new provider request. Fixed
   deterministic inputs may remain cacheable.
 
+## ComfyUI Video Contract
+
+ComfyUI core (since 0.3.x) provides a built-in `VIDEO` type with these nodes
+in `comfy_extras/nodes_video.py`:
+
+- `CreateVideo` — IMAGE frames + fps → VIDEO
+- `SaveVideo` — VIDEO → file + preview (terminal, `OUTPUT_NODE = True`)
+- `LoadVideo` — file → VIDEO
+- `GetVideoComponents` — VIDEO → IMAGE frames + audio + fps
+
+Lessons learned from T2V implementation:
+
+- **Reuse built-in nodes.** Do not create a custom `SaveVideo` node.
+  ComfyUI's `SaveVideo` already handles saving, format selection, and video
+  preview in the UI.
+- **Output VIDEO, not file paths.** When a node downloads or generates a video
+  file, wrap it as a `VIDEO` object using `InputImpl.VideoFromFile(path)` so it
+  connects directly to `SaveVideo` and other video-aware nodes.
+- **Do not decode and re-encode.** If the downloaded file is already a valid
+  video (MP4, etc.), pass the file directly to `InputImpl.VideoFromFile`.
+  Decoding into frames and re-encoding through `CreateVideo` is wasteful and
+  loses quality.
+- **Import path for VIDEO types.** The correct import is
+  `from comfy_api.latest import InputImpl`. This module is only available
+  within ComfyUI's runtime — it is NOT importable in standalone test
+  environments. Use lazy imports inside node methods, not top-level imports.
+- **Async video APIs → composable pipeline.** Video generation APIs are
+  typically async (submit → poll → download). Split these into separate nodes
+  (e.g. Submit → QueryStatus → RetrieveVideo) rather than a single blocking
+  node. ComfyUI's dataflow model handles the sequencing naturally.
+- **Pipeline binding with forceInput.** Shared state like `provider` should
+  flow from the first node through `RETURN_TYPES` to downstream nodes whose
+  `provider` input uses `forceInput: True`. This prevents users from creating
+  invalid provider combinations across the pipeline.
+- **Terminal output nodes.** A workflow with no output node produces
+  `prompt_no_outputs`. Use `OUTPUT_NODE = True` and `RETURN_TYPES = ()` for
+  pure sink nodes. But prefer connecting to ComfyUI's built-in `SaveVideo`
+  rather than creating custom terminal nodes.
+- **INT vs COMBO for constrained dynamic values.** When valid values depend on
+  another widget (e.g., duration depends on model+resolution), use COMBO not
+  INT. INT spinners respect min/max/step and may allow invalid intermediate
+  values (e.g., step=4 from min=6 produces 6,8,10 when only 6,10 are valid).
+  COMBO values can be updated dynamically with `setComboValues` in JS.
+- **Test mocking for ComfyUI-only imports.** Modules like `comfy_api` do not
+  exist outside ComfyUI. Mock them in tests with
+  `monkeypatch.setitem(sys.modules, "comfy_api.latest", mock_module)`.
+- **PyAV (`av`) availability.** ComfyUI depends on PyAV for video operations.
+  It is available in the ComfyUI venv but may not be in the development venv.
+  Use it for frame extraction when needed, but do not assume it is always
+  available at test time.
+
 ## Verified Development Workflow
 
 - During local development, symlink this repository into
