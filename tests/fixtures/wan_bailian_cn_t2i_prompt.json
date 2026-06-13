@@ -1,0 +1,7 @@
+{
+  "1": {"class_type": "MediaHubAPIKey", "inputs": {"api_key": ""}},
+  "2": {"class_type": "PrimitiveStringMultiline", "inputs": {"value": "一间有着精致窗户的花店，漂亮的木质门，摆放着花朵"}},
+  "3": {"class_type": "WanBailianCNT2IConfig", "inputs": {"prompt": ["2", 0], "model": "wan2.7-image-pro", "size": "2K", "n": 1, "watermark": false, "seed": -1}},
+  "4": {"class_type": "MediaHubGenerateImage", "inputs": {"api_key": ["1", 0], "request": ["3", 0]}},
+  "5": {"class_type": "PreviewImage", "inputs": {"images": ["4", 0]}}
+}

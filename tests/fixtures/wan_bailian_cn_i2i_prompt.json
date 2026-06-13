@@ -1,0 +1,8 @@
+{
+  "1": {"class_type": "MediaHubAPIKey", "inputs": {"api_key": ""}},
+  "2": {"class_type": "PrimitiveStringMultiline", "inputs": {"value": "把图2的涂鸦喷绘在图1的汽车上"}},
+  "3": {"class_type": "LoadImage", "inputs": {"image": "1.jpg"}},
+  "4": {"class_type": "WanBailianCNI2IConfig", "inputs": {"prompt": ["2", 0], "image": ["3", 0], "model": "wan2.7-image-pro", "size": "2K", "n": 1, "watermark": false, "seed": -1}},
+  "5": {"class_type": "MediaHubGenerateImage", "inputs": {"api_key": ["1", 0], "request": ["4", 0]}},
+  "6": {"class_type": "PreviewImage", "inputs": {"images": ["5", 0]}}
+}

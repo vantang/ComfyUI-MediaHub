@@ -27,6 +27,19 @@ const SEED_VIDEO_DURATION_RANGE = {
 
 const SEED_AUDIO_CAPABLE_MODELS = ["doubao-seedance-1-5-pro-251215", "doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128"];
 
+// Wan Bailian CN: model -> supported size tiers
+const WAN_IMAGE_SIZE_TIERS = {
+    "wan2.7-image-pro": ["1K", "2K", "4K"],
+    "wan2.7-image": ["1K", "2K"],
+};
+
+// HappyHorse: model -> [min_duration, max_duration]
+const HH_DURATION_RANGE = {
+    "happyhorse-1.0-t2v": [3, 15],
+    "happyhorse-1.0-i2v": [3, 15],
+    "happyhorse-1.0-r2v": [3, 15],
+};
+
 const MINIMAX_CN_RATIOS = ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"];
 const MINIMAX_CN_LIVE_RATIOS = MINIMAX_CN_RATIOS.filter((ratio) => ratio !== "21:9");
 
@@ -343,6 +356,55 @@ function scheduleSeedI2VUpdate(node) {
     });
 }
 
+function updateWanImageWidgets(node) {
+    const model = findWidget(node, "model")?.value;
+    const tiers = WAN_IMAGE_SIZE_TIERS[model] || ["2K"];
+    setComboValues(findWidget(node, "size"), tiers);
+    const maxN = 4;
+    const nWidget = findWidget(node, "n");
+    if (nWidget) nWidget.options.max = maxN;
+    refreshNodeSize(node);
+}
+
+function updateWanI2VWidgets(node) {
+    const mode = findWidget(node, "mode")?.value;
+    setWidgetVisible(node, "last_frame_image", mode === "first_last_frame");
+    refreshNodeSize(node);
+}
+
+function updateHHVideoWidgets(node) {
+    const model = findWidget(node, "model")?.value;
+    const range = HH_DURATION_RANGE[model] || [3, 15];
+    const durationWidget = findWidget(node, "duration");
+    if (durationWidget) {
+        durationWidget.options.min = range[0];
+        durationWidget.options.max = range[1];
+        if (durationWidget.value < range[0]) durationWidget.value = range[0];
+    }
+    refreshNodeSize(node);
+}
+
+function scheduleWanImageUpdate(node) {
+    requestAnimationFrame(() => {
+        updateWanImageWidgets(node);
+        requestAnimationFrame(() => updateWanImageWidgets(node));
+    });
+}
+
+function scheduleWanI2VUpdate(node) {
+    requestAnimationFrame(() => {
+        updateWanI2VWidgets(node);
+        requestAnimationFrame(() => updateWanI2VWidgets(node));
+    });
+}
+
+function scheduleHHVideoUpdate(node) {
+    requestAnimationFrame(() => {
+        updateHHVideoWidgets(node);
+        requestAnimationFrame(() => updateHHVideoWidgets(node));
+    });
+}
+
 function wrapWidgetCallback(node, name, callback) {
     const widget = findWidget(node, name);
     if (!widget) return;
@@ -499,6 +561,35 @@ app.registerExtension({
                 scheduleSeedI2VUpdate(this);
             };
             scheduleSeedI2VUpdate(node);
+        }
+
+        if (node.comfyClass === "WanBailianCNT2IConfig" || node.comfyClass === "WanBailianCNI2IConfig") {
+            wrapWidgetCallback(node, "model", updateWanImageWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleWanImageUpdate(this);
+            };
+            scheduleWanImageUpdate(node);
+        }
+
+        if (node.comfyClass === "WanBailianCNI2VConfig") {
+            wrapWidgetCallback(node, "mode", updateWanI2VWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleWanI2VUpdate(this);
+            };
+            scheduleWanI2VUpdate(node);
+        }
+
+        if (node.comfyClass === "HappyHorseBailianCNT2VConfig" || node.comfyClass === "HappyHorseBailianCNI2VConfig") {
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleHHVideoUpdate(this);
+            };
+            scheduleHHVideoUpdate(node);
         }
 
         if (node.comfyClass === "AgnesVideo20T2VConfig" || node.comfyClass === "AgnesVideo20I2VConfig") {

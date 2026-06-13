@@ -1,0 +1,9 @@
+{
+  "1": {"class_type": "MediaHubAPIKey", "inputs": {"api_key": ""}},
+  "2": {"class_type": "PrimitiveStringMultiline", "inputs": {"value": "镜头缓慢推进，柔和的风吹过场景"}},
+  "3": {"class_type": "LoadImage", "inputs": {"image": "1.jpg"}},
+  "4": {"class_type": "WanBailianCNI2VConfig", "inputs": {"prompt": ["2", 0], "first_frame_image": ["3", 0], "mode": "first_frame", "model": "wan2.7-i2v-2026-04-25", "resolution": "720P", "duration": 5, "watermark": false, "seed": -1, "prompt_extend": true}},
+  "5": {"class_type": "MediaHubSubmitVideo", "inputs": {"api_key": ["1", 0], "request": ["4", 0]}},
+  "6": {"class_type": "MediaHubResolveVideo", "inputs": {"api_key": ["1", 0], "job": ["5", 0]}},
+  "7": {"class_type": "SaveVideo", "inputs": {"video": ["6", 0], "filename_prefix": "mediahub_wan_i2v", "format": "auto", "codec": "auto"}}
+}

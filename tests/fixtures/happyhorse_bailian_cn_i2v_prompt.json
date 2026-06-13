@@ -1,0 +1,9 @@
+{
+  "1": {"class_type": "MediaHubAPIKey", "inputs": {"api_key": ""}},
+  "2": {"class_type": "PrimitiveStringMultiline", "inputs": {"value": "一只猫在草地上奔跑"}},
+  "3": {"class_type": "LoadImage", "inputs": {"image": "1.jpg"}},
+  "4": {"class_type": "HappyHorseBailianCNI2VConfig", "inputs": {"prompt": ["2", 0], "first_frame_image": ["3", 0], "model": "happyhorse-1.0-i2v", "resolution": "720P", "duration": 5, "watermark": true, "seed": -1}},
+  "5": {"class_type": "MediaHubSubmitVideo", "inputs": {"api_key": ["1", 0], "request": ["4", 0]}},
+  "6": {"class_type": "MediaHubResolveVideo", "inputs": {"api_key": ["1", 0], "job": ["5", 0]}},
+  "7": {"class_type": "SaveVideo", "inputs": {"video": ["6", 0], "filename_prefix": "mediahub_hh_i2v", "format": "auto", "codec": "auto"}}
+}

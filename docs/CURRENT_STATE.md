@@ -7,10 +7,13 @@ Last updated: 2026-06-13
 - Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
   Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
   T2V/I2V/multi-image/keyframes; Seed Volcengine Seedream T2I/I2I, Seedance
-  T2V/I2V (first_frame, first_last_frame).
+  T2V/I2V (first_frame, first_last_frame); Wan Bailian CN T2I/I2I (wan2.7-image),
+  T2V/I2V (wan2.7-t2v/i2v), R2V and VideoEdit adapters ready; HappyHorse
+  Bailian CN T2V/I2V (happyhorse-1.0), R2V and VideoEdit adapters ready.
 - Not implemented: Agnes Image 2.0, MiniMax Global, OpenAI Compatible, Gemini, Kling,
-  secure local credential storage, Seed Volcengine live verification, Seed
-  Volcengine UI workflow examples, Seed Volcengine API smoke fixtures.
+  secure local credential storage, Seed/Wan/HappyHorse live verification,
+  Wan/HappyHorse R2V and VideoEdit config nodes, UI workflow examples for
+  R2V and VideoEdit.
 - Architecture: provider-specific config nodes feed provider-neutral image and
   video execution nodes through stable request/job contracts.
 - Media-family isolation: image and video own separate result contracts,
@@ -32,6 +35,18 @@ Last updated: 2026-06-13
   - Query task: `https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/{id}`
   - Auth: `ARK_API_KEY` Bearer token.
   - Video URL returned directly in query response `content.video_url`.
+- Wan Bailian CN / HappyHorse Bailian CN image endpoint:
+  `https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`
+  (synchronous, shared by T2I and I2I). Auth: `DASHSCOPE_API_KEY` Bearer token.
+- Wan Bailian CN / HappyHorse Bailian CN video endpoints:
+  - Create task: `https://dashscope.aliyuncs.com/api/v1/services/aigc/video-generation/video-synthesis`
+    (header `X-DashScope-Async: enable`)
+  - Query task: `https://dashscope.aliyuncs.com/api/v1/tasks/{task_id}`
+  - Auth: `DASHSCOPE_API_KEY` Bearer token.
+  - Video URL in query response `output.video_url`.
+  - All video models (wan2.7-t2v, wan2.7-i2v, wan2.7-r2v, wan2.7-videoedit,
+    happyhorse-1.0-t2v, happyhorse-1.0-i2v, happyhorse-1.0-r2v,
+    happyhorse-1.0-video-edit) share the same endpoints.
 
 ## Current UI Contract
 

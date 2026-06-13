@@ -222,6 +222,158 @@ class SeedVolcengineI2VConfig:
         return _request("Seed Volcengine", "video.submit", payload)
 
 
+def _wan_image_inputs(i2i=False):
+    required = {
+        "prompt": PROMPT_INPUT,
+        "model": (["wan2.7-image-pro", "wan2.7-image"],),
+        "size": (["1K", "2K", "4K"],),
+        "n": ("INT", {"default": 1, "min": 1, "max": 4}),
+        "watermark": ("BOOLEAN", {"default": False}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
+    }
+    if i2i:
+        required["image"] = IMAGE_INPUT
+    return {"required": required}
+
+
+class WanBailianCNT2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _wan_image_inputs()
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Wan Bailian CN/Image"
+
+    def build(self, **kwargs):
+        payload = registry.call("Wan Bailian CN", "image.t2i.build", **kwargs)
+        return _request("Wan Bailian CN", "image.generate", payload)
+
+
+class WanBailianCNI2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _wan_image_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Wan Bailian CN/Image"
+
+    def build(self, image, **kwargs):
+        images = image_tensor_to_base64_data_url(image)
+        payload = registry.call("Wan Bailian CN", "image.i2i.build", images=images, **kwargs)
+        return _request("Wan Bailian CN", "image.generate", payload)
+
+
+def _wan_t2v_inputs():
+    return {"required": {
+        "prompt": PROMPT_INPUT,
+        "model": (["wan2.7-t2v"],),
+        "resolution": (["720P", "1080P"],),
+        "ratio": (["16:9", "9:16", "1:1", "4:3", "3:4"],),
+        "duration": ("INT", {"default": 5, "min": -1, "max": 15}),
+        "watermark": ("BOOLEAN", {"default": False}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
+        "prompt_extend": ("BOOLEAN", {"default": True}),
+        "negative_prompt": ("STRING", {"default": "", "multiline": True}),
+        "audio_url": ("STRING", {"default": ""}),
+    }}
+
+
+class WanBailianCNT2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _wan_t2v_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Wan Bailian CN/Video"
+
+    def build(self, **kwargs):
+        payload = registry.call("Wan Bailian CN", "video.t2v.build", **kwargs)
+        return _request("Wan Bailian CN", "video.submit", payload)
+
+
+def _wan_i2v_inputs():
+    return {"required": {
+        "prompt": PROMPT_INPUT,
+        "model": (["wan2.7-i2v-2026-04-25"],),
+        "resolution": (["720P", "1080P"],),
+        "duration": ("INT", {"default": 5, "min": 2, "max": 15}),
+        "watermark": ("BOOLEAN", {"default": False}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
+        "prompt_extend": ("BOOLEAN", {"default": True}),
+        "mode": (["first_frame", "first_last_frame"],),
+        "first_frame_image": IMAGE_INPUT,
+    }, "optional": {"last_frame_image": IMAGE_INPUT, "audio_url": ("STRING", {"default": ""})}}
+
+
+class WanBailianCNI2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _wan_i2v_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Wan Bailian CN/Video"
+
+    def build(self, mode, first_frame_image, last_frame_image=None, audio_url="", **kwargs):
+        images = image_tensor_to_base64_data_url(first_frame_image)
+        if mode == "first_last_frame":
+            if last_frame_image is None:
+                raise ValueError("Last frame image is required for first_last_frame mode")
+            images.extend(image_tensor_to_base64_data_url(last_frame_image))
+        payload = registry.call("Wan Bailian CN", "video.i2v.build", images=images, mode=mode, audio_url=audio_url, **kwargs)
+        return _request("Wan Bailian CN", "video.submit", payload)
+
+
+def _hh_t2v_inputs():
+    return {"required": {
+        "prompt": PROMPT_INPUT,
+        "model": (["happyhorse-1.0-t2v"],),
+        "resolution": (["720P", "1080P"],),
+        "ratio": (["16:9", "9:16", "1:1", "4:3", "3:4", "4:5", "5:4", "9:21", "21:9"],),
+        "duration": ("INT", {"default": 5, "min": 3, "max": 15}),
+        "watermark": ("BOOLEAN", {"default": True}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
+    }}
+
+
+class HappyHorseBailianCNT2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _hh_t2v_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/HappyHorse Bailian CN/Video"
+
+    def build(self, **kwargs):
+        payload = registry.call("HappyHorse Bailian CN", "video.t2v.build", **kwargs)
+        return _request("HappyHorse Bailian CN", "video.submit", payload)
+
+
+def _hh_i2v_inputs():
+    return {"required": {
+        "prompt": PROMPT_INPUT,
+        "model": (["happyhorse-1.0-i2v"],),
+        "resolution": (["720P", "1080P"],),
+        "duration": ("INT", {"default": 5, "min": 3, "max": 15}),
+        "watermark": ("BOOLEAN", {"default": True}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 2147483647}),
+        "first_frame_image": IMAGE_INPUT,
+    }}
+
+
+class HappyHorseBailianCNI2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _hh_i2v_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/HappyHorse Bailian CN/Video"
+
+    def build(self, first_frame_image, **kwargs):
+        images = image_tensor_to_base64_data_url(first_frame_image)
+        payload = registry.call("HappyHorse Bailian CN", "video.i2v.build", images=images, **kwargs)
+        return _request("HappyHorse Bailian CN", "video.submit", payload)
+
+
 class MediaHubGenerateImage:
     @classmethod
     def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "request": ("MEDIAHUB_IMAGE_REQUEST", {"forceInput": True})}}
@@ -375,10 +527,13 @@ NODE_CLASS_MAPPINGS = {
     "MiniMaxCNT2IConfig": MiniMaxCNT2IConfig, "MiniMaxCNI2IConfig": MiniMaxCNI2IConfig,
     "AgnesImage21T2IConfig": AgnesImage21T2IConfig, "AgnesImage21I2IConfig": AgnesImage21I2IConfig,
     "SeedVolcengineT2IConfig": SeedVolcengineT2IConfig, "SeedVolcengineI2IConfig": SeedVolcengineI2IConfig,
+    "WanBailianCNT2IConfig": WanBailianCNT2IConfig, "WanBailianCNI2IConfig": WanBailianCNI2IConfig,
     "MediaHubGenerateImage": MediaHubGenerateImage,
     "MiniMaxCNT2VConfig": MiniMaxCNT2VConfig, "MiniMaxCNI2VConfig": MiniMaxCNI2VConfig,
     "AgnesVideo20T2VConfig": AgnesVideo20T2VConfig, "AgnesVideo20I2VConfig": AgnesVideo20I2VConfig,
     "SeedVolcengineT2VConfig": SeedVolcengineT2VConfig, "SeedVolcengineI2VConfig": SeedVolcengineI2VConfig,
+    "WanBailianCNT2VConfig": WanBailianCNT2VConfig, "WanBailianCNI2VConfig": WanBailianCNI2VConfig,
+    "HappyHorseBailianCNT2VConfig": HappyHorseBailianCNT2VConfig, "HappyHorseBailianCNI2VConfig": HappyHorseBailianCNI2VConfig,
     "MediaHubSubmitVideo": MediaHubSubmitVideo, "MediaHubResolveVideo": MediaHubResolveVideo,
     "MediaHubAPIKey": MediaHubAPIKey,
 }
@@ -387,10 +542,13 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MiniMaxCNT2IConfig": "MiniMax CN T2I Config", "MiniMaxCNI2IConfig": "MiniMax CN I2I Config",
     "AgnesImage21T2IConfig": "Agnes Image 2.1 T2I Config", "AgnesImage21I2IConfig": "Agnes Image 2.1 I2I Config",
     "SeedVolcengineT2IConfig": "Seed Volcengine T2I Config", "SeedVolcengineI2IConfig": "Seed Volcengine I2I Config",
+    "WanBailianCNT2IConfig": "Wan Bailian CN T2I Config", "WanBailianCNI2IConfig": "Wan Bailian CN I2I Config",
     "MediaHubGenerateImage": "MediaHub Generate Image",
     "MiniMaxCNT2VConfig": "MiniMax CN T2V Config", "MiniMaxCNI2VConfig": "MiniMax CN I2V Config",
     "AgnesVideo20T2VConfig": "Agnes Video 2.0 T2V Config", "AgnesVideo20I2VConfig": "Agnes Video 2.0 I2V Config",
     "SeedVolcengineT2VConfig": "Seed Volcengine T2V Config", "SeedVolcengineI2VConfig": "Seed Volcengine I2V Config",
+    "WanBailianCNT2VConfig": "Wan Bailian CN T2V Config", "WanBailianCNI2VConfig": "Wan Bailian CN I2V Config",
+    "HappyHorseBailianCNT2VConfig": "HappyHorse T2V Config", "HappyHorseBailianCNI2VConfig": "HappyHorse I2V Config",
     "MediaHubSubmitVideo": "MediaHub Submit Video", "MediaHubResolveVideo": "MediaHub Resolve Video",
     "MediaHubAPIKey": "MediaHub API Key",
 }
