@@ -1,0 +1,32 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {"api_key": ""}
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {"value": "A luminous floating city above a misty canyon at sunrise, cinematic realism, high detail"}
+  },
+  "3": {
+    "class_type": "SeedVolcengineT2IConfig",
+    "inputs": {
+      "prompt": ["2", 0],
+      "model": "doubao-seedream-5-0-260128",
+      "size": "2K",
+      "response_format": "url",
+      "watermark": false,
+      "seed": -1
+    }
+  },
+  "4": {
+    "class_type": "MediaHubGenerateImage",
+    "inputs": {
+      "api_key": ["1", 0],
+      "request": ["3", 0]
+    }
+  },
+  "5": {
+    "class_type": "PreviewImage",
+    "inputs": {"images": ["4", 0]}
+  }
+}

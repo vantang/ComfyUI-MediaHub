@@ -1,0 +1,46 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {"api_key": ""}
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {"value": "A cat sitting on a windowsill watching rain outside, soft lighting, cinematic"}
+  },
+  "3": {
+    "class_type": "SeedVolcengineT2VConfig",
+    "inputs": {
+      "prompt": ["2", 0],
+      "model": "doubao-seedance-2-0-260128",
+      "resolution": "720p",
+      "ratio": "16:9",
+      "duration": 5,
+      "seed": -1,
+      "watermark": false,
+      "generate_audio": true
+    }
+  },
+  "4": {
+    "class_type": "MediaHubSubmitVideo",
+    "inputs": {
+      "api_key": ["1", 0],
+      "request": ["3", 0]
+    }
+  },
+  "5": {
+    "class_type": "MediaHubResolveVideo",
+    "inputs": {
+      "api_key": ["1", 0],
+      "job": ["4", 0]
+    }
+  },
+  "6": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": ["5", 0],
+      "filename_prefix": "mediahub_seed_t2v",
+      "format": "auto",
+      "codec": "auto"
+    }
+  }
+}

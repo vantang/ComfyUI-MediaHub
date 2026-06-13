@@ -1,0 +1,52 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {"api_key": ""}
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {"value": "The camera slowly zooms in, gentle wind blows through the scene"}
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "1.jpg"}
+  },
+  "4": {
+    "class_type": "SeedVolcengineI2VConfig",
+    "inputs": {
+      "prompt": ["2", 0],
+      "first_frame_image": ["3", 0],
+      "mode": "first_frame",
+      "model": "doubao-seedance-2-0-260128",
+      "resolution": "720p",
+      "ratio": "16:9",
+      "duration": 5,
+      "seed": -1,
+      "watermark": false,
+      "generate_audio": true
+    }
+  },
+  "5": {
+    "class_type": "MediaHubSubmitVideo",
+    "inputs": {
+      "api_key": ["1", 0],
+      "request": ["4", 0]
+    }
+  },
+  "6": {
+    "class_type": "MediaHubResolveVideo",
+    "inputs": {
+      "api_key": ["1", 0],
+      "job": ["5", 0]
+    }
+  },
+  "7": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": ["6", 0],
+      "filename_prefix": "mediahub_seed_i2v",
+      "format": "auto",
+      "codec": "auto"
+    }
+  }
+}

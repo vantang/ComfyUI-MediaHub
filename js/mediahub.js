@@ -1,5 +1,32 @@
 import { app } from "../../scripts/app.js";
 
+// Seed Volcengine: model -> supported size tiers
+const SEED_IMAGE_SIZE_TIERS = {
+    "doubao-seedream-5-0-260128": ["2K", "3K", "4K"],
+    "doubao-seedream-4-5-251128": ["2K", "4K"],
+    "doubao-seedream-4-0-250828": ["1K", "2K", "4K"],
+};
+
+// Seed Volcengine: model -> supported resolutions (first is default)
+const SEED_VIDEO_RESOLUTIONS = {
+    "doubao-seedance-2-0-260128": ["480p", "720p", "1080p"],
+    "doubao-seedance-2-0-fast-260128": ["480p", "720p"],
+    "doubao-seedance-1-5-pro-251215": ["480p", "720p", "1080p"],
+    "doubao-seedance-1-0-pro-250528": ["480p", "720p", "1080p"],
+    "doubao-seedance-1-0-pro-fast-251015": ["480p", "720p", "1080p"],
+};
+
+// Seed Volcengine: model -> [min_duration, max_duration]
+const SEED_VIDEO_DURATION_RANGE = {
+    "doubao-seedance-2-0-260128": [4, 15],
+    "doubao-seedance-2-0-fast-260128": [4, 15],
+    "doubao-seedance-1-5-pro-251215": [4, 12],
+    "doubao-seedance-1-0-pro-250528": [2, 12],
+    "doubao-seedance-1-0-pro-fast-251015": [2, 12],
+};
+
+const SEED_AUDIO_CAPABLE_MODELS = ["doubao-seedance-1-5-pro-251215", "doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128"];
+
 const MINIMAX_CN_RATIOS = ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"];
 const MINIMAX_CN_LIVE_RATIOS = MINIMAX_CN_RATIOS.filter((ratio) => ratio !== "21:9");
 
@@ -255,6 +282,67 @@ function updateI2VWidgets(node) {
     refreshNodeSize(node);
 }
 
+function updateSeedImageWidgets(node) {
+    const model = findWidget(node, "model")?.value;
+    const tiers = SEED_IMAGE_SIZE_TIERS[model] || ["2K"];
+    setComboValues(findWidget(node, "size"), tiers);
+    refreshNodeSize(node);
+}
+
+function updateSeedVideoWidgets(node) {
+    const model = findWidget(node, "model")?.value;
+
+    const resolutions = SEED_VIDEO_RESOLUTIONS[model] || ["720p"];
+    const resolutionWidget = findWidget(node, "resolution");
+    setComboValues(resolutionWidget, resolutions);
+
+    const range = SEED_VIDEO_DURATION_RANGE[model] || [4, 12];
+    const durationWidget = findWidget(node, "duration");
+    if (durationWidget) {
+        durationWidget.options.min = -1;
+        durationWidget.options.max = range[1];
+        if (durationWidget.value !== -1 && durationWidget.value < range[0]) {
+            durationWidget.value = range[0];
+        }
+    }
+
+    const supportsAudio = SEED_AUDIO_CAPABLE_MODELS.includes(model);
+    setWidgetVisible(node, "generate_audio", supportsAudio);
+    if (!supportsAudio) {
+        const audioWidget = findWidget(node, "generate_audio");
+        if (audioWidget) audioWidget.value = true;
+    }
+
+    refreshNodeSize(node);
+}
+
+function updateSeedI2VWidgets(node) {
+    const mode = findWidget(node, "mode")?.value;
+    setWidgetVisible(node, "last_frame_image", mode === "first_last_frame");
+    updateSeedVideoWidgets(node);
+}
+
+function scheduleSeedImageUpdate(node) {
+    requestAnimationFrame(() => {
+        updateSeedImageWidgets(node);
+        requestAnimationFrame(() => updateSeedImageWidgets(node));
+    });
+}
+
+function scheduleSeedVideoUpdate(node) {
+    requestAnimationFrame(() => {
+        updateSeedVideoWidgets(node);
+        requestAnimationFrame(() => updateSeedVideoWidgets(node));
+    });
+}
+
+function scheduleSeedI2VUpdate(node) {
+    requestAnimationFrame(() => {
+        updateSeedI2VWidgets(node);
+        requestAnimationFrame(() => updateSeedI2VWidgets(node));
+    });
+}
+
 function wrapWidgetCallback(node, name, callback) {
     const widget = findWidget(node, name);
     if (!widget) return;
@@ -380,6 +468,37 @@ app.registerExtension({
 
         if (node.comfyClass === "MediaHubAPIKey") {
             addAPIKeyVisibilityToggle(node);
+        }
+
+        if (node.comfyClass === "SeedVolcengineT2IConfig" || node.comfyClass === "SeedVolcengineI2IConfig") {
+            wrapWidgetCallback(node, "model", updateSeedImageWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleSeedImageUpdate(this);
+            };
+            scheduleSeedImageUpdate(node);
+        }
+
+        if (node.comfyClass === "SeedVolcengineT2VConfig") {
+            wrapWidgetCallback(node, "model", updateSeedVideoWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleSeedVideoUpdate(this);
+            };
+            scheduleSeedVideoUpdate(node);
+        }
+
+        if (node.comfyClass === "SeedVolcengineI2VConfig") {
+            wrapWidgetCallback(node, "model", updateSeedI2VWidgets);
+            wrapWidgetCallback(node, "mode", updateSeedI2VWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleSeedI2VUpdate(this);
+            };
+            scheduleSeedI2VUpdate(node);
         }
 
         if (node.comfyClass === "AgnesVideo20T2VConfig" || node.comfyClass === "AgnesVideo20I2VConfig") {

@@ -120,6 +120,108 @@ class AgnesImage21I2IConfig:
         return _request("Agnes", "image.generate", payload)
 
 
+def _seed_image_inputs(i2i=False):
+    required = {
+        "prompt": PROMPT_INPUT,
+        "model": (["doubao-seedream-5-0-260128", "doubao-seedream-4-5-251128", "doubao-seedream-4-0-250828"],),
+        "size": (["1K", "2K", "3K", "4K"],),
+        "response_format": (["url", "base64"],),
+        "watermark": ("BOOLEAN", {"default": False}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 4294967295}),
+    }
+    if i2i:
+        required["image"] = IMAGE_INPUT
+    return {"required": required}
+
+
+class SeedVolcengineT2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _seed_image_inputs()
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Seed Volcengine/Image"
+
+    def build(self, **kwargs):
+        payload = registry.call("Seed Volcengine", "image.t2i.build", **kwargs)
+        return _request("Seed Volcengine", "image.generate", payload)
+
+
+class SeedVolcengineI2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _seed_image_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Seed Volcengine/Image"
+
+    def build(self, image, **kwargs):
+        images = image_tensor_to_base64_data_url(image)
+        payload = registry.call("Seed Volcengine", "image.i2i.build", images=images, **kwargs)
+        return _request("Seed Volcengine", "image.generate", payload)
+
+
+def _seed_video_inputs(with_image=False):
+    models = ["doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128", "doubao-seedance-1-5-pro-251215", "doubao-seedance-1-0-pro-250528", "doubao-seedance-1-0-pro-fast-251015"]
+    if with_image:
+        required = {
+            "mode": (["first_frame", "first_last_frame"],),
+            "prompt": PROMPT_INPUT,
+            "first_frame_image": IMAGE_INPUT,
+            "model": (models,),
+            "resolution": (["480p", "720p", "1080p"],),
+            "ratio": (["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],),
+            "duration": ("INT", {"default": 5, "min": -1, "max": 15}),
+            "seed": ("INT", {"default": -1, "min": -1, "max": 4294967295}),
+            "watermark": ("BOOLEAN", {"default": False}),
+            "generate_audio": ("BOOLEAN", {"default": True}),
+            "last_frame_image": IMAGE_INPUT,
+        }
+        return {"required": required}
+    required = {
+        "prompt": PROMPT_INPUT,
+        "model": (models,),
+        "resolution": (["480p", "720p", "1080p"],),
+        "ratio": (["16:9", "4:3", "1:1", "3:4", "9:16", "21:9", "adaptive"],),
+        "duration": ("INT", {"default": 5, "min": -1, "max": 15}),
+        "seed": ("INT", {"default": -1, "min": -1, "max": 4294967295}),
+        "watermark": ("BOOLEAN", {"default": False}),
+        "generate_audio": ("BOOLEAN", {"default": True}),
+    }
+    return {"required": required}
+
+
+class SeedVolcengineT2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _seed_video_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Seed Volcengine/Video"
+
+    def build(self, **kwargs):
+        payload = registry.call("Seed Volcengine", "video.t2v.build", **kwargs)
+        return _request("Seed Volcengine", "video.submit", payload)
+
+
+class SeedVolcengineI2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _seed_video_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Seed Volcengine/Video"
+
+    def build(self, mode, first_frame_image, last_frame_image=None, **kwargs):
+        images = image_tensor_to_base64_data_url(first_frame_image)
+        if mode == "first_last_frame":
+            if last_frame_image is None:
+                raise ValueError("Last frame image is required for first_last_frame mode")
+            images.extend(image_tensor_to_base64_data_url(last_frame_image))
+        payload = registry.call("Seed Volcengine", "video.i2v.build", images=images, mode=mode, **kwargs)
+        return _request("Seed Volcengine", "video.submit", payload)
+
+
 class MediaHubGenerateImage:
     @classmethod
     def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "request": ("MEDIAHUB_IMAGE_REQUEST", {"forceInput": True})}}
@@ -272,9 +374,11 @@ class MediaHubAPIKey:
 NODE_CLASS_MAPPINGS = {
     "MiniMaxCNT2IConfig": MiniMaxCNT2IConfig, "MiniMaxCNI2IConfig": MiniMaxCNI2IConfig,
     "AgnesImage21T2IConfig": AgnesImage21T2IConfig, "AgnesImage21I2IConfig": AgnesImage21I2IConfig,
+    "SeedVolcengineT2IConfig": SeedVolcengineT2IConfig, "SeedVolcengineI2IConfig": SeedVolcengineI2IConfig,
     "MediaHubGenerateImage": MediaHubGenerateImage,
     "MiniMaxCNT2VConfig": MiniMaxCNT2VConfig, "MiniMaxCNI2VConfig": MiniMaxCNI2VConfig,
     "AgnesVideo20T2VConfig": AgnesVideo20T2VConfig, "AgnesVideo20I2VConfig": AgnesVideo20I2VConfig,
+    "SeedVolcengineT2VConfig": SeedVolcengineT2VConfig, "SeedVolcengineI2VConfig": SeedVolcengineI2VConfig,
     "MediaHubSubmitVideo": MediaHubSubmitVideo, "MediaHubResolveVideo": MediaHubResolveVideo,
     "MediaHubAPIKey": MediaHubAPIKey,
 }
@@ -282,9 +386,11 @@ NODE_CLASS_MAPPINGS = {
 NODE_DISPLAY_NAME_MAPPINGS = {
     "MiniMaxCNT2IConfig": "MiniMax CN T2I Config", "MiniMaxCNI2IConfig": "MiniMax CN I2I Config",
     "AgnesImage21T2IConfig": "Agnes Image 2.1 T2I Config", "AgnesImage21I2IConfig": "Agnes Image 2.1 I2I Config",
+    "SeedVolcengineT2IConfig": "Seed Volcengine T2I Config", "SeedVolcengineI2IConfig": "Seed Volcengine I2I Config",
     "MediaHubGenerateImage": "MediaHub Generate Image",
     "MiniMaxCNT2VConfig": "MiniMax CN T2V Config", "MiniMaxCNI2VConfig": "MiniMax CN I2V Config",
     "AgnesVideo20T2VConfig": "Agnes Video 2.0 T2V Config", "AgnesVideo20I2VConfig": "Agnes Video 2.0 I2V Config",
+    "SeedVolcengineT2VConfig": "Seed Volcengine T2V Config", "SeedVolcengineI2VConfig": "Seed Volcengine I2V Config",
     "MediaHubSubmitVideo": "MediaHub Submit Video", "MediaHubResolveVideo": "MediaHub Resolve Video",
     "MediaHubAPIKey": "MediaHub API Key",
 }

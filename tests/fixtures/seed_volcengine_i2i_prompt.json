@@ -1,0 +1,37 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {"api_key": ""}
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {"value": "Transform this image into a watercolor painting style"}
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {"image": "1.jpg"}
+  },
+  "4": {
+    "class_type": "SeedVolcengineI2IConfig",
+    "inputs": {
+      "prompt": ["2", 0],
+      "image": ["3", 0],
+      "model": "doubao-seedream-5-0-260128",
+      "size": "2K",
+      "response_format": "url",
+      "watermark": false,
+      "seed": -1
+    }
+  },
+  "5": {
+    "class_type": "MediaHubGenerateImage",
+    "inputs": {
+      "api_key": ["1", 0],
+      "request": ["4", 0]
+    }
+  },
+  "6": {
+    "class_type": "PreviewImage",
+    "inputs": {"images": ["5", 0]}
+  }
+}

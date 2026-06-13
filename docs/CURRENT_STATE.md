@@ -6,9 +6,11 @@ Last updated: 2026-06-13
 
 - Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
   Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
-  T2V/I2V/multi-image/keyframes.
+  T2V/I2V/multi-image/keyframes; Seed Volcengine Seedream T2I/I2I, Seedance
+  T2V/I2V (first_frame, first_last_frame).
 - Not implemented: Agnes Image 2.0, MiniMax Global, OpenAI Compatible, Gemini, Kling,
-  secure local credential storage.
+  secure local credential storage, Seed Volcengine live verification, Seed
+  Volcengine UI workflow examples, Seed Volcengine API smoke fixtures.
 - Architecture: provider-specific config nodes feed provider-neutral image and
   video execution nodes through stable request/job contracts.
 - Media-family isolation: image and video own separate result contracts,
@@ -22,6 +24,14 @@ Last updated: 2026-06-13
   - Submit: `https://api.minimaxi.com/v1/video_generation`
   - Query: `https://api.minimaxi.com/v1/query/video_generation`
   - File: `https://api.minimaxi.com/v1/files/retrieve`
+- Seed Volcengine image endpoint:
+  `https://ark.cn-beijing.volces.com/api/v3/images/generations` (shared by T2I
+  and I2I, synchronous). Auth: `ARK_API_KEY` Bearer token.
+- Seed Volcengine video endpoints:
+  - Create task: `https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks`
+  - Query task: `https://ark.cn-beijing.volces.com/api/v3/contents/generations/tasks/{id}`
+  - Auth: `ARK_API_KEY` Bearer token.
+  - Video URL returned directly in query response `content.video_url`.
 
 ## Current UI Contract
 
@@ -313,6 +323,39 @@ Verified after I2V pipeline implementation (2026-06-13):
 The remaining unverified boundary is a paid MiniMax CN request using a real API
 key for T2I, I2I, T2V, and I2V.
 
+Verified during Seed Volcengine provider implementation (2026-06-13):
+
+- Seed Volcengine provider implemented: `mediahub/providers/seed_volcengine/`
+  with `image.py` (Seedream T2I/I2I) and `video.py` (Seedance T2V/I2V).
+- Provider registers 9 operations: `image.t2i.build`, `image.i2i.build`,
+  `image.generate`, `video.t2v.build`, `video.i2v.build`, `video.submit`,
+  `video.query`, `video.state`, `video.final_url`.
+- 4 config nodes added: `SeedVolcengineT2IConfig`, `SeedVolcengineI2IConfig`,
+  `SeedVolcengineT2VConfig`, `SeedVolcengineI2VConfig`.
+- JS dynamic widgets: image nodes constrain `size` by model; video nodes
+  constrain `resolution` and `duration` by model; `generate_audio` visibility
+  toggles by model; I2V `last_frame_image` toggles by mode.
+- `170` pytest tests passed (up from 124). 46 new Seed Volcengine tests cover
+  payload construction, validation, HTTP interaction, state mapping, and URL
+  extraction.
+- Architecture isolation tests passed (no cross-provider imports, no comfy
+  imports in providers, no image/video cross-imports).
+- Python compilation and JavaScript syntax checks passed.
+- All workflow JSON files validated.
+- Seed Volcengine uses `ARK_API_KEY` (Bearer token), not AK/SK.
+- Seedream image API is synchronous (no async polling needed).
+- Seedance video API query returns `content.video_url` directly (no separate
+  file retrieval step needed). The generic `resolve_video()` handles this
+  through the `video.final_url` registry operation.
+- Video status mapping: `succeeded` → `completed`, `failed`/`expired`/
+  `cancelled` → `failed`, everything else → `pending`.
+
+Remaining unverified boundaries:
+- Paid Seed Volcengine live verification with a real ARK_API_KEY.
+- UI workflow examples for Seed Volcengine (T2I, I2I, T2V, I2V).
+- API smoke fixtures for Seed Volcengine.
+- ComfyUI backend restart and node loading verification.
+
 ## Random Generation Cache Behavior
 
 Confirmed from the live ComfyUI log:
@@ -350,11 +393,16 @@ affect Manager metadata refresh, not MediaHub node loading.
 
 ## Handoff Checklist
 
-The MiniMax CN I2V task is complete. The next bounded task depends on the
-user's direction. Possible next tasks:
+The Seed Volcengine provider implementation is complete. The next bounded task
+depends on the user's direction. Possible next tasks:
 
-1. Paid live verification of T2I, I2I, T2V, and I2V with a real API key.
-2. MiniMax Global provider (separate endpoint, keys, and possible field
+1. Seed Volcengine live verification: restart ComfyUI, run smoke test, create
+   UI workflow examples, and test with a real ARK_API_KEY.
+2. Seed Volcengine UI workflow examples (T2I, I2I, T2V, I2V) and API smoke
+   fixtures.
+3. Paid live verification of MiniMax CN T2I, I2I, T2V, and I2V with a real
+   API key.
+4. MiniMax Global provider (separate endpoint, keys, and possible field
    differences).
-3. Secure local credential storage.
-4. User-importable UI workflow examples for I2V (i2v, fl2v, s2v modes).
+5. Secure local credential storage.
+6. Jimeng provider (separate AK/SK auth, different API structure).
