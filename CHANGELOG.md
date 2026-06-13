@@ -9,11 +9,11 @@ so fixes to a published version are released under a new version number.
 
 - Expand paid live verification beyond the successful real-key image-generation
   sample to every advertised provider/media family.
-- Verify a clean Registry installation before the first public release.
+- Verify a clean installation of the published Registry package.
 
 ## [0.1.0] - 2026-06-13
 
-Initial release candidate.
+Initial public Registry release.
 
 ### Added
 
@@ -35,6 +35,7 @@ Initial release candidate.
 - Python compilation, JavaScript syntax, and all workflow JSON checks passed.
 - A restarted ComfyUI `0.24.0` backend accepted every API workflow fixture.
 - A real-key image-generation sample completed successfully.
+- Comfy Registry published `mediahub-cloud` version `0.1.0` successfully.
 
 ### Known Limitations
 

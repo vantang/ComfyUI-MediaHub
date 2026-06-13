@@ -4,6 +4,9 @@ Last updated: 2026-06-13
 
 ## Product Status
 
+- Published: Comfy Registry node `mediahub-cloud` is active and version `0.1.0`
+  was accepted on 2026-06-13. The version API initially reported
+  `NodeVersionStatusPending` while Registry processing completed.
 - Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
   Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
   T2V/I2V/multi-image/keyframes; Seed Volcengine Seedream T2I/I2I, Seedance
@@ -195,6 +198,12 @@ Last updated: 2026-06-13
 
 Release-candidate verification on 2026-06-13:
 
+- Comfy Registry publish workflow run `27470314727` completed successfully;
+  Registry API reports `mediahub-cloud` as active and exposes the `0.1.0`
+  version package while its version status is initially pending.
+- The published CDN archive downloaded successfully, contained the expected 55
+  files, and contained no credentials, tests, scripts, internal docs, or output
+  media.
 - A user-run sample with a real provider API key completed image generation
   successfully. This confirms the sampled live image path and credential flow;
   it does not claim live verification for every provider or video operation.

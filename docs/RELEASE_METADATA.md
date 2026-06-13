@@ -17,16 +17,18 @@ provider API keys.
 | Display name | `ComfyUI MediaHub` |
 | Immutable Registry node ID | `mediahub-cloud` |
 | Current version | `0.1.0` |
+| Registry status | Node active; `0.1.0` accepted and initially pending Registry processing |
 | License | MIT |
 | Python requirement | `>=3.10` |
 | Documentation URL | `https://github.com/vantang/ComfyUI-MediaHub#readme` |
 | Issue tracker | `https://github.com/vantang/ComfyUI-MediaHub/issues` |
 | OS support claim | OS independent |
 
-## Remaining Decisions Before First Publish
+## Post-Publish Follow-Up
 
-The immutable Registry node ID is `mediahub-cloud`. Recheck availability
-immediately before publishing.
+The immutable Registry node ID is `mediahub-cloud`. Version `0.1.0` is
+published and immutable. Its CDN package is available; complete the clean
+installation check after the version status leaves `NodeVersionStatusPending`.
 
 ### Compatibility Floor
 
@@ -37,16 +39,12 @@ built-in `VIDEO` type and `comfy_api.latest.InputImpl`.
 If frontend compatibility also has a tested floor, express it with a
 `comfyui-frontend-package` dependency.
 
-### First-Release Positioning
+### First-Release Verification
 
-Decide whether `0.1.0` is explicitly described as beta. Keep `0.1.0` for the
-first publish unless a prior Registry version is published.
-
-The first release includes Bailian CN. Every advertised provider/media-family
-path should have fresh live verification evidence when credentials and paid
-quota are available. A real-key image-generation sample succeeded on
-2026-06-13; this does not establish live coverage for every provider or video
-path.
+The first release includes Bailian CN. A real-key image-generation sample
+succeeded on 2026-06-13; this does not establish live coverage for every
+provider or video path. Expand paid live verification as credentials and quota
+allow.
 
 ### Brand Assets
 
@@ -111,4 +109,9 @@ Add provider topics only for providers included in the first public release.
 4. Inspect the Registry package generated with `.comfyignore`.
 5. Confirm the package contains no credentials, output media, unfinished
    provider code, or accidental local files.
-6. Publish only from a clean, tagged, fully verified commit.
+6. Publish only from a clean, fully verified commit. Create a Git tag and
+   GitHub Release after confirming the immutable Registry version.
+
+Version `0.1.0` completed these checks and was published by GitHub Actions
+workflow run `27470314727` on 2026-06-13. Future releases must increment the
+version because Registry versions are immutable.
