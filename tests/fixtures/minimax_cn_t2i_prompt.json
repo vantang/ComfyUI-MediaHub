@@ -1,0 +1,51 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {
+      "api_key": ""
+    }
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "A cinematic photograph of a futuristic media studio"
+    }
+  },
+  "3": {
+    "class_type": "MediaHubTextToImage",
+    "inputs": {
+      "provider": "MiniMax CN",
+      "api_key": [
+        "1",
+        0
+      ],
+      "prompt": [
+        "2",
+        0
+      ],
+      "model": "image-01",
+      "size_mode": "aspect_ratio",
+      "aspect_ratio": "16:9",
+      "width": 1024,
+      "height": 1024,
+      "use_seed": true,
+      "seed": 42,
+      "n": 1,
+      "response_format": "url",
+      "prompt_optimizer": true,
+      "aigc_watermark": false,
+      "use_style": false,
+      "style_type": "漫画",
+      "style_weight": 0.8
+    }
+  },
+  "4": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "3",
+        0
+      ]
+    }
+  }
+}

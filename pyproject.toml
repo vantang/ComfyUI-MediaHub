@@ -1,0 +1,18 @@
+[project]
+name = "comfyui-mediahub"
+version = "0.1.0"
+description = "Cloud generative media API nodes for ComfyUI"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31.0",
+    "Pillow>=10.0.0",
+    "numpy>=1.24.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
