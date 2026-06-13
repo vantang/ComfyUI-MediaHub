@@ -109,9 +109,6 @@ function scheduleI2VWidgetUpdate(node) {
 }
 
 function updateMiniMaxCNWidgets(node) {
-    const provider = findWidget(node, "provider")?.value;
-    if (provider !== "MiniMax CN") return;
-
     const model = findWidget(node, "model")?.value;
     const sizeMode = findWidget(node, "size_mode")?.value;
     const useSeed = findWidget(node, "use_seed")?.value;
@@ -138,9 +135,6 @@ function updateMiniMaxCNWidgets(node) {
 }
 
 function updateI2IWidgets(node) {
-    const provider = findWidget(node, "provider")?.value;
-    if (provider !== "MiniMax CN") return;
-
     const model = findWidget(node, "model")?.value;
     const useSeed = findWidget(node, "use_seed")?.value;
     const useStyle = findWidget(node, "use_style")?.value;
@@ -161,9 +155,6 @@ function updateI2IWidgets(node) {
 }
 
 function updateT2VWidgets(node) {
-    const provider = findWidget(node, "provider")?.value;
-    if (provider !== "MiniMax CN") return;
-
     const model = findWidget(node, "model")?.value;
     const resolutions = T2V_MODEL_RESOLUTIONS[model] || ["768P"];
     const resolutionWidget = findWidget(node, "resolution");
@@ -188,9 +179,6 @@ function updateT2VWidgets(node) {
 }
 
 function updateI2VWidgets(node) {
-    const provider = findWidget(node, "provider")?.value;
-    if (provider !== "MiniMax CN") return;
-
     const mode = findWidget(node, "mode")?.value;
     if (!mode) return;
 
@@ -316,8 +304,7 @@ function addAPIKeyVisibilityToggle(node) {
 app.registerExtension({
     name: "ComfyUI.MediaHub",
     async nodeCreated(node) {
-        if (node.comfyClass === "MediaHubTextToImage") {
-            wrapWidgetCallback(node, "provider", updateMiniMaxCNWidgets);
+        if (node.comfyClass === "MiniMaxCNT2IConfig") {
             wrapWidgetCallback(node, "model", updateMiniMaxCNWidgets);
             wrapWidgetCallback(node, "size_mode", updateMiniMaxCNWidgets);
             wrapWidgetCallback(node, "use_seed", updateMiniMaxCNWidgets);
@@ -330,8 +317,7 @@ app.registerExtension({
             scheduleMiniMaxCNWidgetUpdate(node);
         }
 
-        if (node.comfyClass === "MediaHubImageToImage") {
-            wrapWidgetCallback(node, "provider", updateI2IWidgets);
+        if (node.comfyClass === "MiniMaxCNI2IConfig") {
             wrapWidgetCallback(node, "model", updateI2IWidgets);
             wrapWidgetCallback(node, "use_seed", updateI2IWidgets);
             wrapWidgetCallback(node, "use_style", updateI2IWidgets);
@@ -349,8 +335,7 @@ app.registerExtension({
             });
         }
 
-        if (node.comfyClass === "MediaHubT2VSubmit") {
-            wrapWidgetCallback(node, "provider", updateT2VWidgets);
+        if (node.comfyClass === "MiniMaxCNT2VConfig") {
             wrapWidgetCallback(node, "model", updateT2VWidgets);
             wrapWidgetCallback(node, "resolution", updateT2VWidgets);
             const originalOnConfigure = node.onConfigure;
@@ -361,8 +346,7 @@ app.registerExtension({
             scheduleT2VWidgetUpdate(node);
         }
 
-        if (node.comfyClass === "MediaHubI2VSubmit") {
-            wrapWidgetCallback(node, "provider", updateI2VWidgets);
+        if (node.comfyClass === "MiniMaxCNI2VConfig") {
             wrapWidgetCallback(node, "mode", updateI2VWidgets);
             wrapWidgetCallback(node, "model", updateI2VWidgets);
             wrapWidgetCallback(node, "resolution", updateI2VWidgets);
@@ -376,6 +360,15 @@ app.registerExtension({
 
         if (node.comfyClass === "MediaHubAPIKey") {
             addAPIKeyVisibilityToggle(node);
+        }
+
+        if (node.comfyClass === "AgnesVideo20T2VConfig" || node.comfyClass === "AgnesVideo20I2VConfig") {
+            const updateSeed = (target) => {
+                setWidgetVisible(target, "seed", Boolean(findWidget(target, "use_seed")?.value));
+                refreshNodeSize(target);
+            };
+            wrapWidgetCallback(node, "use_seed", updateSeed);
+            requestAnimationFrame(() => updateSeed(node));
         }
     },
 });

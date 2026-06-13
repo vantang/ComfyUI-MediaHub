@@ -8,7 +8,7 @@
   "2": {
     "class_type": "PrimitiveStringMultiline",
     "inputs": {
-      "value": "A girl looking into the distance from a library window"
+      "value": "Restyle this portrait"
     }
   },
   "3": {
@@ -18,25 +18,14 @@
     }
   },
   "4": {
-    "class_type": "MediaHubImageToImage",
+    "class_type": "MiniMaxCNI2IConfig",
     "inputs": {
-      "provider": "MiniMax CN",
-      "api_key": [
-        "1",
-        0
-      ],
       "prompt": [
         "2",
         0
       ],
-      "subject_image": [
-        "3",
-        0
-      ],
       "model": "image-01",
-      "aspect_ratio": "16:9",
-      "width": 1024,
-      "height": 1024,
+      "aspect_ratio": "1:1",
       "use_seed": true,
       "seed": 42,
       "n": 1,
@@ -45,14 +34,31 @@
       "aigc_watermark": false,
       "use_style": false,
       "style_type": "漫画",
-      "style_weight": 0.8
+      "style_weight": 0.8,
+      "subject_image": [
+        "3",
+        0
+      ]
     }
   },
   "5": {
+    "class_type": "MediaHubGenerateImage",
+    "inputs": {
+      "api_key": [
+        "1",
+        0
+      ],
+      "request": [
+        "4",
+        0
+      ]
+    }
+  },
+  "6": {
     "class_type": "PreviewImage",
     "inputs": {
       "images": [
-        "4",
+        "5",
         0
       ]
     }

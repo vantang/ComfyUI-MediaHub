@@ -1,717 +1,290 @@
 import json
-import tempfile
-from pathlib import Path
 
 import torch
 
 if __package__:
-    from .mediahub.images import (
-        image_sources_to_tensor_batch,
-        image_tensor_to_base64_data_url,
-    )
-    from .mediahub.minimax_cn import (
-        build_i2i_payload,
-        build_i2v_payload,
-        build_payload,
-        build_t2v_payload,
-        download_video_to_file,
-        generate_minimax_cn_images,
-        query_t2v_task,
-        retrieve_video_download_url,
-        submit_i2v_task,
-        submit_t2v_task,
-    )
+    from .mediahub.core.contracts import MediaRequest
+    from .mediahub.core.registry import registry
+    from .mediahub.core.services import generate_image, resolve_video, submit_video
+    from .mediahub.images import image_sources_to_tensor_batch, image_tensor_to_base64_data_url
+    from .mediahub import providers as _providers
 else:
-    from mediahub.images import (
-        image_sources_to_tensor_batch,
-        image_tensor_to_base64_data_url,
-    )
-    from mediahub.minimax_cn import (
-        build_i2i_payload,
-        build_i2v_payload,
-        build_payload,
-        build_t2v_payload,
-        download_video_to_file,
-        generate_minimax_cn_images,
-        query_t2v_task,
-        retrieve_video_download_url,
-        submit_i2v_task,
-        submit_t2v_task,
-    )
+    from mediahub.core.contracts import MediaRequest
+    from mediahub.core.registry import registry
+    from mediahub.core.services import generate_image, resolve_video, submit_video
+    from mediahub.images import image_sources_to_tensor_batch, image_tensor_to_base64_data_url
+    from mediahub import providers as _providers
 
 
-class MediaHubTextToImage:
-    """Generate an image with the selected cloud provider."""
+KEY_INPUT = ("STRING", {"forceInput": True})
+PROMPT_INPUT = ("STRING", {"forceInput": True})
+IMAGE_INPUT = ("IMAGE", {"forceInput": True})
+SEED_INPUT = ("INT", {"default": 0, "min": 0, "max": 9223372036854775807, "control_after_generate": False})
+RATIOS = ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"]
 
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (["MiniMax CN"],),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "prompt": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "model": (["image-01", "image-01-live"],),
-                "size_mode": (["aspect_ratio", "custom"],),
-                "aspect_ratio": (
-                    ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"],
-                ),
-                "width": (
-                    "INT",
-                    {"default": 1024, "min": 512, "max": 2048, "step": 8},
-                ),
-                "height": (
-                    "INT",
-                    {"default": 1024, "min": 512, "max": 2048, "step": 8},
-                ),
-                "use_seed": ("BOOLEAN", {"default": False}),
-                "seed": (
-                    "INT",
-                    {
-                        "default": 0,
-                        "min": 0,
-                        "max": 9223372036854775807,
-                        "control_after_generate": False,
-                    },
-                ),
-                "n": ("INT", {"default": 1, "min": 1, "max": 9, "step": 1}),
-                "response_format": (["url", "base64"],),
-                "prompt_optimizer": ("BOOLEAN", {"default": False}),
-                "aigc_watermark": ("BOOLEAN", {"default": False}),
-                "use_style": ("BOOLEAN", {"default": False}),
-                "style_type": (["漫画", "元气", "中世纪", "水彩"],),
-                "style_weight": (
-                    "FLOAT",
-                    {"default": 0.8, "min": 0.01, "max": 1.0, "step": 0.01},
-                ),
-            }
+
+def _request(provider, operation, payload):
+    return (MediaRequest(provider, operation, payload),)
+
+
+def _minimax_image_inputs(i2i=False):
+    required = {
+        "prompt": PROMPT_INPUT,
+        "model": (["image-01", "image-01-live"],),
+        "aspect_ratio": (RATIOS,),
+        "use_seed": ("BOOLEAN", {"default": False}),
+        "seed": SEED_INPUT,
+        "n": ("INT", {"default": 1, "min": 1, "max": 9}),
+        "response_format": (["url", "base64"],),
+        "prompt_optimizer": ("BOOLEAN", {"default": False}),
+        "aigc_watermark": ("BOOLEAN", {"default": False}),
+        "use_style": ("BOOLEAN", {"default": False}),
+        "style_type": (["漫画", "元气", "中世纪", "水彩"],),
+        "style_weight": ("FLOAT", {"default": 0.8, "min": 0.01, "max": 1.0, "step": 0.01}),
+    }
+    if i2i:
+        required["subject_image"] = IMAGE_INPUT
+    else:
+        required = {
+            **required,
+            "size_mode": (["aspect_ratio", "custom"],),
+            "width": ("INT", {"default": 1024, "min": 512, "max": 2048, "step": 8}),
+            "height": ("INT", {"default": 1024, "min": 512, "max": 2048, "step": 8}),
         }
+    return {"required": required}
 
+
+class MiniMaxCNT2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _minimax_image_inputs()
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/MiniMax CN/Image"
+
+    def build(self, **kwargs):
+        payload = registry.call("MiniMax CN", "image.t2i.build", **kwargs)
+        return _request("MiniMax CN", "image.generate", payload)
+
+
+class MiniMaxCNI2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _minimax_image_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/MiniMax CN/Image"
+
+    def build(self, subject_image: torch.Tensor, **kwargs):
+        refs = [{"type": "character", "image_file": value} for value in image_tensor_to_base64_data_url(subject_image)]
+        payload = registry.call("MiniMax CN", "image.i2i.build", subject_reference=refs, **kwargs)
+        return _request("MiniMax CN", "image.generate", payload)
+
+
+def _agnes_image_inputs(i2i=False):
+    required = {
+        "prompt": PROMPT_INPUT,
+        "width": ("INT", {"default": 1024, "min": 64, "max": 4096, "step": 8}),
+        "height": ("INT", {"default": 768, "min": 64, "max": 4096, "step": 8}),
+        "response_format": (["url", "base64"],),
+    }
+    if i2i:
+        required["image"] = IMAGE_INPUT
+    return {"required": required}
+
+
+class AgnesImage21T2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _agnes_image_inputs()
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Agnes/Image"
+
+    def build(self, prompt, width, height, response_format):
+        payload = registry.call("Agnes", "image.t2i.build", prompt=prompt, width=width, height=height, response_format=response_format)
+        return _request("Agnes", "image.generate", payload)
+
+
+class AgnesImage21I2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _agnes_image_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Agnes/Image"
+
+    def build(self, prompt, width, height, response_format, image):
+        images = image_tensor_to_base64_data_url(image)
+        payload = registry.call("Agnes", "image.i2i.build", prompt=prompt, width=width, height=height, images=images, response_format=response_format)
+        return _request("Agnes", "image.generate", payload)
+
+
+class MediaHubGenerateImage:
+    @classmethod
+    def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "request": ("MEDIAHUB_IMAGE_REQUEST", {"forceInput": True})}}
     RETURN_TYPES = ("IMAGE", "STRING", "STRING")
     RETURN_NAMES = ("image", "image_urls", "raw_json")
     FUNCTION = "generate"
-    CATEGORY = "MediaHub"
-    DESCRIPTION = "Generate an image through a cloud media provider."
+    CATEGORY = "MediaHub/Image"
 
     @classmethod
-    def IS_CHANGED(cls, use_seed: bool = False, **kwargs):
-        # Without a provider seed, each queue action is a new generation request.
-        return False if use_seed else float("NaN")
+    def IS_CHANGED(cls, **kwargs): return float("NaN")
 
-    def generate(
-        self,
-        provider: str,
-        api_key: str,
-        prompt: str,
-        model: str,
-        size_mode: str,
-        aspect_ratio: str,
-        width: int,
-        height: int,
-        use_seed: bool,
-        seed: int,
-        n: int,
-        response_format: str,
-        prompt_optimizer: bool,
-        aigc_watermark: bool,
-        use_style: bool,
-        style_type: str,
-        style_weight: float,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        payload = build_payload(
-            prompt=prompt,
-            model=model,
-            size_mode=size_mode,
-            aspect_ratio=aspect_ratio,
-            width=width,
-            height=height,
-            use_seed=use_seed,
-            seed=seed,
-            n=n,
-            response_format=response_format,
-            prompt_optimizer=prompt_optimizer,
-            aigc_watermark=aigc_watermark,
-            use_style=use_style,
-            style_type=style_type,
-            style_weight=style_weight,
-        )
-        sources, raw = generate_minimax_cn_images(api_key=api_key, payload=payload)
-        image = image_sources_to_tensor_batch(sources)
-        image_urls = (raw.get("data") or {}).get("image_urls") or []
-        raw_json = json.dumps(raw, ensure_ascii=False, indent=2)
-        return image, json.dumps(image_urls, ensure_ascii=False), raw_json
+    def generate(self, api_key, request):
+        result = generate_image(api_key, request)
+        return image_sources_to_tensor_batch(result.sources), json.dumps(result.urls, ensure_ascii=False), json.dumps(result.raw, ensure_ascii=False, indent=2)
 
 
-class MediaHubImageToImage:
-    """Generate an image using a character reference through a cloud provider."""
+def _minimax_t2v_inputs():
+    return {"required": {
+        "prompt": PROMPT_INPUT,
+        "model": (["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-02", "T2V-01-Director", "T2V-01"],),
+        "resolution": (["768P", "1080P"],),
+        "duration": ([6, 10],),
+        "prompt_optimizer": ("BOOLEAN", {"default": True}),
+        "fast_pretreatment": ("BOOLEAN", {"default": False}),
+        "aigc_watermark": ("BOOLEAN", {"default": False}),
+    }}
 
+
+class MiniMaxCNT2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls): return _minimax_t2v_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/MiniMax CN/Video"
+
+    def build(self, **kwargs):
+        return _request("MiniMax CN", "video.submit", registry.call("MiniMax CN", "video.t2v.build", **kwargs))
+
+
+class MiniMaxCNI2VConfig:
     @classmethod
     def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (["MiniMax CN"],),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "prompt": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "subject_image": (
-                    "IMAGE",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "model": (["image-01", "image-01-live"],),
-                "aspect_ratio": (
-                    ["1:1", "16:9", "4:3", "3:2", "2:3", "3:4", "9:16", "21:9"],
-                ),
-                "width": (
-                    "INT",
-                    {"default": 1024, "min": 512, "max": 2048, "step": 8},
-                ),
-                "height": (
-                    "INT",
-                    {"default": 1024, "min": 512, "max": 2048, "step": 8},
-                ),
-                "use_seed": ("BOOLEAN", {"default": False}),
-                "seed": (
-                    "INT",
-                    {
-                        "default": 0,
-                        "min": 0,
-                        "max": 9223372036854775807,
-                        "control_after_generate": False,
-                    },
-                ),
-                "n": ("INT", {"default": 1, "min": 1, "max": 9, "step": 1}),
-                "response_format": (["url", "base64"],),
-                "prompt_optimizer": ("BOOLEAN", {"default": False}),
-                "aigc_watermark": ("BOOLEAN", {"default": False}),
-                "use_style": ("BOOLEAN", {"default": False}),
-                "style_type": (["漫画", "元气", "中世纪", "水彩"],),
-                "style_weight": (
-                    "FLOAT",
-                    {"default": 0.8, "min": 0.01, "max": 1.0, "step": 0.01},
-                ),
-            }
-        }
+        return {"required": {
+            "mode": (["i2v", "fl2v", "s2v"],), "prompt": PROMPT_INPUT,
+            "model": (["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast", "MiniMax-Hailuo-02", "I2V-01-Director", "I2V-01-live", "I2V-01", "S2V-01"],),
+            "resolution": (["768P", "1080P"],), "duration": ([6, 10],),
+            "prompt_optimizer": ("BOOLEAN", {"default": True}), "fast_pretreatment": ("BOOLEAN", {"default": False}), "aigc_watermark": ("BOOLEAN", {"default": False}),
+        }, "optional": {"first_frame_image": IMAGE_INPUT, "last_frame_image": IMAGE_INPUT, "subject_image": IMAGE_INPUT}}
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/MiniMax CN/Video"
 
-    RETURN_TYPES = ("IMAGE", "STRING", "STRING")
-    RETURN_NAMES = ("image", "image_urls", "raw_json")
-    FUNCTION = "generate"
-    CATEGORY = "MediaHub"
-    DESCRIPTION = (
-        "Generate an image using a character reference through a cloud provider."
-    )
+    def build(self, mode, first_frame_image=None, last_frame_image=None, subject_image=None, **kwargs):
+        first = image_tensor_to_base64_data_url(first_frame_image)[0] if first_frame_image is not None else ""
+        last = image_tensor_to_base64_data_url(last_frame_image)[0] if last_frame_image is not None else ""
+        subjects = image_tensor_to_base64_data_url(subject_image) if subject_image is not None else []
+        payload = registry.call("MiniMax CN", "video.i2v.build", mode=mode, first_frame_data_url=first, last_frame_data_url=last, subject_image_data_urls=subjects, **kwargs)
+        return _request("MiniMax CN", "video.submit", payload)
 
+
+def _agnes_video_inputs(with_image=False):
+    required = {
+        "prompt": PROMPT_INPUT,
+        "width": ("INT", {"default": 1152, "min": 64, "max": 4096, "step": 8}),
+        "height": ("INT", {"default": 768, "min": 64, "max": 4096, "step": 8}),
+        "num_frames": ("INT", {"default": 121, "min": 1, "max": 441, "step": 8}),
+        "frame_rate": ("FLOAT", {"default": 24, "min": 1, "max": 60, "step": 1}),
+        "num_inference_steps": ("INT", {"default": 30, "min": 1, "max": 100}),
+        "use_seed": ("BOOLEAN", {"default": False}), "seed": SEED_INPUT,
+        "negative_prompt": ("STRING", {"default": "", "multiline": True}),
+    }
+    if with_image:
+        required["mode"] = (["i2v", "multi_image", "keyframes"],)
+        required["image"] = IMAGE_INPUT
+    return {"required": required}
+
+
+class AgnesVideo20T2VConfig:
     @classmethod
-    def IS_CHANGED(cls, use_seed: bool = False, **kwargs):
-        return False if use_seed else float("NaN")
+    def INPUT_TYPES(cls): return _agnes_video_inputs()
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Agnes/Video"
 
-    def generate(
-        self,
-        provider: str,
-        api_key: str,
-        prompt: str,
-        subject_image: torch.Tensor,
-        model: str,
-        aspect_ratio: str,
-        width: int,
-        height: int,
-        use_seed: bool,
-        seed: int,
-        n: int,
-        response_format: str,
-        prompt_optimizer: bool,
-        aigc_watermark: bool,
-        use_style: bool,
-        style_type: str,
-        style_weight: float,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        data_urls = image_tensor_to_base64_data_url(subject_image)
-        subject_reference = [
-            {"type": "character", "image_file": url} for url in data_urls
-        ]
-
-        payload = build_i2i_payload(
-            prompt=prompt,
-            subject_reference=subject_reference,
-            model=model,
-            aspect_ratio=aspect_ratio,
-            use_seed=use_seed,
-            seed=seed,
-            n=n,
-            response_format=response_format,
-            prompt_optimizer=prompt_optimizer,
-            aigc_watermark=aigc_watermark,
-            use_style=use_style,
-            style_type=style_type,
-            style_weight=style_weight,
-        )
-        sources, raw = generate_minimax_cn_images(api_key=api_key, payload=payload)
-        image = image_sources_to_tensor_batch(sources)
-        image_urls = (raw.get("data") or {}).get("image_urls") or []
-        raw_json = json.dumps(raw, ensure_ascii=False, indent=2)
-        return image, json.dumps(image_urls, ensure_ascii=False), raw_json
+    def build(self, **kwargs):
+        payload = registry.call("Agnes", "video.build", images=[], mode="t2v", **kwargs)
+        return _request("Agnes", "video.submit", payload)
 
 
-class MediaHubT2VSubmit:
-    """Submit a text-to-video generation task to a cloud provider."""
-
+class AgnesVideo20I2VConfig:
     @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (["MiniMax CN"],),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "prompt": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "model": (
-                    [
-                        "MiniMax-Hailuo-2.3",
-                        "MiniMax-Hailuo-02",
-                        "T2V-01-Director",
-                        "T2V-01",
-                    ],
-                ),
-                "resolution": (["768P", "1080P"],),
-                "duration": ([6, 10],),
-                "prompt_optimizer": ("BOOLEAN", {"default": True}),
-                "fast_pretreatment": ("BOOLEAN", {"default": False}),
-                "aigc_watermark": ("BOOLEAN", {"default": False}),
-            }
-        }
+    def INPUT_TYPES(cls): return _agnes_video_inputs(True)
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Agnes/Video"
 
-    RETURN_TYPES = ("STRING", "STRING", "STRING")
-    RETURN_NAMES = ("provider", "task_id", "raw_json")
+    def build(self, image, mode, **kwargs):
+        payload = registry.call("Agnes", "video.build", images=image_tensor_to_base64_data_url(image), mode=mode, **kwargs)
+        return _request("Agnes", "video.submit", payload)
+
+
+class MediaHubSubmitVideo:
+    @classmethod
+    def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "request": ("MEDIAHUB_VIDEO_REQUEST", {"forceInput": True})}}
+    RETURN_TYPES = ("MEDIAHUB_JOB", "STRING")
+    RETURN_NAMES = ("job", "raw_json")
     FUNCTION = "submit"
     CATEGORY = "MediaHub/Video"
-    DESCRIPTION = "Submit a text-to-video generation task."
 
     @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return float("NaN")
+    def IS_CHANGED(cls, **kwargs): return float("NaN")
 
-    def submit(
-        self,
-        provider: str,
-        api_key: str,
-        prompt: str,
-        model: str,
-        resolution: str,
-        duration: int,
-        prompt_optimizer: bool,
-        fast_pretreatment: bool,
-        aigc_watermark: bool,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        payload = build_t2v_payload(
-            prompt=prompt,
-            model=model,
-            duration=duration,
-            resolution=resolution,
-            prompt_optimizer=prompt_optimizer,
-            fast_pretreatment=fast_pretreatment,
-            aigc_watermark=aigc_watermark,
-        )
-        task_id = submit_t2v_task(api_key=api_key, payload=payload)
-        raw_json = json.dumps(
-            {"task_id": task_id}, ensure_ascii=False, indent=2
-        )
-        return (provider, task_id, raw_json)
+    def submit(self, api_key, request):
+        job = submit_video(api_key, request)
+        return job, json.dumps(job.to_dict(), ensure_ascii=False, indent=2)
 
 
-class MediaHubVideoQueryStatus:
-    """Poll a video generation task until it completes. Outputs file_id on success."""
-
+class MediaHubResolveVideo:
     @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "task_id": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-            }
-        }
-
-    RETURN_TYPES = ("STRING", "STRING", "STRING")
-    RETURN_NAMES = ("file_id", "video_info", "raw_json")
-    FUNCTION = "query"
+    def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "job": ("MEDIAHUB_JOB", {"forceInput": True})}}
+    RETURN_TYPES = ("VIDEO", "STRING", "STRING")
+    RETURN_NAMES = ("video", "video_url", "raw_json")
+    FUNCTION = "resolve"
     CATEGORY = "MediaHub/Video"
-    DESCRIPTION = (
-        "Poll a video generation task until completion. "
-        "Passes file_id downstream to trigger video retrieval."
-    )
 
     @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return float("NaN")
+    def IS_CHANGED(cls, **kwargs): return float("NaN")
 
-    def query(
-        self,
-        provider: str,
-        api_key: str,
-        task_id: str,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        import time
-
-        poll_interval = 5.0
-        max_wait = 600.0
-        deadline = time.monotonic() + max_wait
-        last_raw: dict = {}
-
-        while time.monotonic() < deadline:
-            last_raw = query_t2v_task(api_key=api_key, task_id=task_id)
-            status = last_raw.get("status", "")
-            if status == "Success":
-                break
-            if status == "Fail":
-                from mediahub.minimax_cn import MiniMaxCNAPIError
-
-                raise MiniMaxCNAPIError(
-                    f"Video task {task_id} failed: {last_raw}"
-                )
-            time.sleep(poll_interval)
-        else:
-            from mediahub.minimax_cn import MiniMaxCNAPIError
-
-            raise MiniMaxCNAPIError(
-                f"Video task {task_id} timed out after {max_wait}s"
-            )
-
-        file_id = last_raw.get("file_id", "")
-        if not file_id:
-            from mediahub.minimax_cn import MiniMaxCNAPIError
-
-            raise MiniMaxCNAPIError(
-                f"Video task {task_id} succeeded but no file_id was returned"
-            )
-
-        video_info = json.dumps(
-            {
-                "task_id": task_id,
-                "file_id": file_id,
-                "video_width": last_raw.get("video_width", 0),
-                "video_height": last_raw.get("video_height", 0),
-            },
-            ensure_ascii=False,
-        )
-        raw_json = json.dumps(last_raw, ensure_ascii=False, indent=2)
-        return (file_id, video_info, raw_json)
-
-
-class MediaHubRetrieveVideo:
-    """Download a completed video and output a standard VIDEO object.
-
-    Connect the ``video`` output directly to ComfyUI's built-in
-    ``SaveVideo`` node for saving with video preview.
-    """
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "file_id": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-            }
-        }
-
-    RETURN_TYPES = ("VIDEO",)
-    RETURN_NAMES = ("video",)
-    FUNCTION = "retrieve"
-    CATEGORY = "MediaHub/Video"
-    DESCRIPTION = (
-        "Download a generated video. "
-        "Connect video → SaveVideo for preview and saving."
-    )
-
-    @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return float("NaN")
-
-    def retrieve(
-        self,
-        provider: str,
-        api_key: str,
-        file_id: str,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        download_url = retrieve_video_download_url(
-            api_key=api_key, file_id=file_id
-        )
-
-        output_dir = Path(tempfile.mkdtemp(prefix="mediahub_video_"))
-        video_path = output_dir / f"video_{file_id}.mp4"
-        download_video_to_file(url=download_url, output_path=video_path)
-
+    def resolve(self, api_key, job):
+        result = resolve_video(api_key, job)
         from comfy_api.latest import InputImpl
-
-        video = InputImpl.VideoFromFile(str(video_path))
-        return (video,)
-
-
-class MediaHubI2VSubmit:
-    """Submit an image-to-video generation task to a cloud provider.
-
-    Supports three modes:
-    - I2V: single first-frame image → video
-    - FL2V: first-frame + last-frame images → video
-    - S2V: subject reference image + prompt → video
-    """
-
-    @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "provider": (["MiniMax CN"],),
-                "api_key": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "mode": (["i2v", "fl2v", "s2v"],),
-                "prompt": (
-                    "STRING",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "model": (
-                    [
-                        "MiniMax-Hailuo-2.3",
-                        "MiniMax-Hailuo-2.3-Fast",
-                        "MiniMax-Hailuo-02",
-                        "I2V-01-Director",
-                        "I2V-01-live",
-                        "I2V-01",
-                        "S2V-01",
-                    ],
-                ),
-                "resolution": (["768P", "1080P"],),
-                "duration": ([6, 10],),
-                "prompt_optimizer": ("BOOLEAN", {"default": True}),
-                "fast_pretreatment": ("BOOLEAN", {"default": False}),
-                "aigc_watermark": ("BOOLEAN", {"default": False}),
-            },
-            "optional": {
-                "first_frame_image": (
-                    "IMAGE",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "last_frame_image": (
-                    "IMAGE",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-                "subject_image": (
-                    "IMAGE",
-                    {
-                        "forceInput": True,
-                    },
-                ),
-            },
-        }
-
-    RETURN_TYPES = ("STRING", "STRING", "STRING")
-    RETURN_NAMES = ("provider", "task_id", "raw_json")
-    FUNCTION = "submit"
-    CATEGORY = "MediaHub/Video"
-    DESCRIPTION = "Submit an image-to-video generation task (I2V, FL2V, or S2V)."
-
-    @classmethod
-    def IS_CHANGED(cls, **kwargs):
-        return float("NaN")
-
-    def submit(
-        self,
-        provider: str,
-        api_key: str,
-        mode: str,
-        prompt: str,
-        model: str,
-        resolution: str,
-        duration: int,
-        prompt_optimizer: bool,
-        fast_pretreatment: bool,
-        aigc_watermark: bool,
-        first_frame_image: torch.Tensor | None = None,
-        last_frame_image: torch.Tensor | None = None,
-        subject_image: torch.Tensor | None = None,
-    ):
-        if provider != "MiniMax CN":
-            raise ValueError(f"Unsupported provider: {provider}")
-
-        # Convert images to base64 data URLs as needed by mode
-        first_frame_data_url = ""
-        last_frame_data_url = ""
-        subject_image_data_urls: list[str] = []
-
-        if mode in ("i2v", "fl2v"):
-            if first_frame_image is None:
-                raise ValueError(
-                    "first_frame_image is required for I2V and FL2V modes"
-                )
-            data_urls = image_tensor_to_base64_data_url(first_frame_image)
-            first_frame_data_url = data_urls[0]
-
-        if mode == "fl2v":
-            if last_frame_image is None:
-                raise ValueError(
-                    "last_frame_image is required for FL2V mode"
-                )
-            data_urls = image_tensor_to_base64_data_url(last_frame_image)
-            last_frame_data_url = data_urls[0]
-
-        if mode == "s2v":
-            if subject_image is None:
-                raise ValueError(
-                    "subject_image is required for S2V mode"
-                )
-            subject_image_data_urls = image_tensor_to_base64_data_url(subject_image)
-
-        payload = build_i2v_payload(
-            mode=mode,
-            model=model,
-            prompt=prompt,
-            first_frame_data_url=first_frame_data_url,
-            last_frame_data_url=last_frame_data_url,
-            subject_image_data_urls=subject_image_data_urls,
-            resolution=resolution,
-            duration=duration,
-            prompt_optimizer=prompt_optimizer,
-            fast_pretreatment=fast_pretreatment,
-            aigc_watermark=aigc_watermark,
-        )
-        task_id = submit_i2v_task(api_key=api_key, payload=payload)
-        raw_json = json.dumps(
-            {"task_id": task_id}, ensure_ascii=False, indent=2
-        )
-        return (provider, task_id, raw_json)
+        return InputImpl.VideoFromFile(str(result.path)), result.url, json.dumps(result.raw, ensure_ascii=False, indent=2)
 
 
 class MediaHubAPIKey:
-    """Provide an inline API key that can connect to provider nodes."""
-
     @classmethod
-    def INPUT_TYPES(cls):
-        return {
-            "required": {
-                "api_key": (
-                    "STRING",
-                    {
-                        "default": "",
-                        "password": True,
-                        "placeholder": "API Key",
-                    },
-                ),
-            }
-        }
-
+    def INPUT_TYPES(cls): return {"required": {"api_key": ("STRING", {"default": "", "password": True, "placeholder": "API Key"})}}
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("api_key",)
     FUNCTION = "get_api_key"
     CATEGORY = "MediaHub/Inputs"
-    DESCRIPTION = "Inline API key input. Clear it before sharing workflows."
 
-    def get_api_key(self, api_key: str):
-        return (api_key,)
+    def get_api_key(self, api_key): return (api_key,)
 
 
 NODE_CLASS_MAPPINGS = {
-    "MediaHubTextToImage": MediaHubTextToImage,
-    "MediaHubImageToImage": MediaHubImageToImage,
-    "MediaHubT2VSubmit": MediaHubT2VSubmit,
-    "MediaHubVideoQueryStatus": MediaHubVideoQueryStatus,
-    "MediaHubRetrieveVideo": MediaHubRetrieveVideo,
-    # Legacy aliases for backward-compatible workflow loading
-    "MediaHubT2VQueryStatus": MediaHubVideoQueryStatus,
-    "MediaHubT2VRetrieveVideo": MediaHubRetrieveVideo,
-    "MediaHubI2VSubmit": MediaHubI2VSubmit,
+    "MiniMaxCNT2IConfig": MiniMaxCNT2IConfig, "MiniMaxCNI2IConfig": MiniMaxCNI2IConfig,
+    "AgnesImage21T2IConfig": AgnesImage21T2IConfig, "AgnesImage21I2IConfig": AgnesImage21I2IConfig,
+    "MediaHubGenerateImage": MediaHubGenerateImage,
+    "MiniMaxCNT2VConfig": MiniMaxCNT2VConfig, "MiniMaxCNI2VConfig": MiniMaxCNI2VConfig,
+    "AgnesVideo20T2VConfig": AgnesVideo20T2VConfig, "AgnesVideo20I2VConfig": AgnesVideo20I2VConfig,
+    "MediaHubSubmitVideo": MediaHubSubmitVideo, "MediaHubResolveVideo": MediaHubResolveVideo,
     "MediaHubAPIKey": MediaHubAPIKey,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "MediaHubTextToImage": "MediaHub Text to Image",
-    "MediaHubImageToImage": "MediaHub Image to Image",
-    "MediaHubT2VSubmit": "MediaHub T2V Submit",
-    "MediaHubVideoQueryStatus": "MediaHub Video Query Status",
-    "MediaHubRetrieveVideo": "MediaHub Retrieve Video",
-    # Legacy aliases
-    "MediaHubT2VQueryStatus": "MediaHub Video Query Status",
-    "MediaHubT2VRetrieveVideo": "MediaHub Retrieve Video",
-    "MediaHubI2VSubmit": "MediaHub I2V Submit",
+    "MiniMaxCNT2IConfig": "MiniMax CN T2I Config", "MiniMaxCNI2IConfig": "MiniMax CN I2I Config",
+    "AgnesImage21T2IConfig": "Agnes Image 2.1 T2I Config", "AgnesImage21I2IConfig": "Agnes Image 2.1 I2I Config",
+    "MediaHubGenerateImage": "MediaHub Generate Image",
+    "MiniMaxCNT2VConfig": "MiniMax CN T2V Config", "MiniMaxCNI2VConfig": "MiniMax CN I2V Config",
+    "AgnesVideo20T2VConfig": "Agnes Video 2.0 T2V Config", "AgnesVideo20I2VConfig": "Agnes Video 2.0 I2V Config",
+    "MediaHubSubmitVideo": "MediaHub Submit Video", "MediaHubResolveVideo": "MediaHub Resolve Video",
     "MediaHubAPIKey": "MediaHub API Key",
 }

@@ -1,0 +1,80 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {
+      "api_key": ""
+    }
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "Animate with subtle motion"
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "1.jpg"
+    }
+  },
+  "4": {
+    "class_type": "AgnesVideo20I2VConfig",
+    "inputs": {
+      "prompt": [
+        "2",
+        0
+      ],
+      "width": 1152,
+      "height": 768,
+      "num_frames": 121,
+      "frame_rate": 24,
+      "num_inference_steps": 30,
+      "use_seed": false,
+      "seed": 0,
+      "negative_prompt": "",
+      "mode": "i2v",
+      "image": [
+        "3",
+        0
+      ]
+    }
+  },
+  "5": {
+    "class_type": "MediaHubSubmitVideo",
+    "inputs": {
+      "api_key": [
+        "1",
+        0
+      ],
+      "request": [
+        "4",
+        0
+      ]
+    }
+  },
+  "6": {
+    "class_type": "MediaHubResolveVideo",
+    "inputs": {
+      "api_key": [
+        "1",
+        0
+      ],
+      "job": [
+        "5",
+        0
+      ]
+    }
+  },
+  "7": {
+    "class_type": "SaveVideo",
+    "inputs": {
+      "video": [
+        "6",
+        0
+      ],
+      "filename_prefix": "mediahub_agnes_i2v",
+      "format": "auto",
+      "codec": "auto"
+    }
+  }
+}

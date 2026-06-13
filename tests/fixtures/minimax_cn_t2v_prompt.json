@@ -6,11 +6,18 @@
     }
   },
   "2": {
-    "class_type": "MediaHubT2VSubmit",
+    "class_type": "PrimitiveStringMultiline",
     "inputs": {
-      "provider": "MiniMax CN",
-      "api_key": ["1", 0],
-      "prompt": "A cat walking gracefully along a sunlit beach at golden hour [Pan right]",
+      "value": "A cat walks on a beach"
+    }
+  },
+  "3": {
+    "class_type": "MiniMaxCNT2VConfig",
+    "inputs": {
+      "prompt": [
+        "2",
+        0
+      ],
       "model": "MiniMax-Hailuo-2.3",
       "resolution": "768P",
       "duration": 6,
@@ -19,27 +26,40 @@
       "aigc_watermark": false
     }
   },
-  "3": {
-    "class_type": "MediaHubVideoQueryStatus",
-    "inputs": {
-      "provider": ["2", 0],
-      "api_key": ["1", 0],
-      "task_id": ["2", 1]
-    }
-  },
   "4": {
-    "class_type": "MediaHubRetrieveVideo",
+    "class_type": "MediaHubSubmitVideo",
     "inputs": {
-      "provider": ["2", 0],
-      "api_key": ["1", 0],
-      "file_id": ["3", 0]
+      "api_key": [
+        "1",
+        0
+      ],
+      "request": [
+        "3",
+        0
+      ]
     }
   },
   "5": {
+    "class_type": "MediaHubResolveVideo",
+    "inputs": {
+      "api_key": [
+        "1",
+        0
+      ],
+      "job": [
+        "4",
+        0
+      ]
+    }
+  },
+  "6": {
     "class_type": "SaveVideo",
     "inputs": {
-      "video": ["4", 0],
-      "filename_prefix": "mediahub_t2v",
+      "video": [
+        "5",
+        0
+      ],
+      "filename_prefix": "mediahub_minimax_t2v",
       "format": "auto",
       "codec": "auto"
     }

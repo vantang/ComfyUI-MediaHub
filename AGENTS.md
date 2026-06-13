@@ -24,8 +24,10 @@
 
 - ComfyUI-MediaHub integrates cloud generative-media APIs into ComfyUI.
 - Keep task nodes separate by media operation. T2I and I2I are different nodes.
-- A task node may switch between providers, but provider-specific behavior must
-  remain explicit.
+- Provider-specific configuration nodes expose complete provider parameters.
+- Provider-neutral execution nodes consume stable MediaHub request/job
+  contracts. Do not put provider dropdowns or provider-specific fields into
+  generic execution nodes.
 - MiniMax CN and MiniMax Global are separate providers:
   - `MiniMax CN`: `api.minimaxi.com`
   - `MiniMax Global`: `api.minimax.io`
@@ -45,6 +47,12 @@
 - Check both HTTP errors and provider-level application errors.
 - Error messages must be actionable and must never expose API keys.
 - Download returned media immediately when URLs are temporary.
+- Provider packages must not import one another or import ComfyUI.
+- Generic core/services and ComfyUI execution nodes must not contain
+  provider-name branching.
+- Adding or modifying a provider must not require modifying another provider.
+- Register adapters by provider and operation through the minimal registry;
+  do not introduce inheritance-heavy provider frameworks.
 
 ## Agent Roles
 
@@ -171,6 +179,11 @@ Lessons learned from T2V implementation:
   workflow JSON validation before claiming completion.
 - After changing Python `INPUT_TYPES`, restart the ComfyUI backend. After
   changing frontend JavaScript, refresh the ComfyUI page before live testing.
+- Architecture tests must enforce provider isolation and prevent nodes from
+  importing concrete provider modules.
+- Video provider integrations use the stable default flow:
+  provider config -> `MediaHub Submit Video` -> `MEDIAHUB_JOB` ->
+  `MediaHub Resolve Video`.
 
 ## Current Status Source
 

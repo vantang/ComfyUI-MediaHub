@@ -1,0 +1,48 @@
+{
+  "1": {
+    "class_type": "MediaHubAPIKey",
+    "inputs": {
+      "api_key": ""
+    }
+  },
+  "2": {
+    "class_type": "PrimitiveStringMultiline",
+    "inputs": {
+      "value": "A detailed floating city"
+    }
+  },
+  "3": {
+    "class_type": "AgnesImage21T2IConfig",
+    "inputs": {
+      "prompt": [
+        "2",
+        0
+      ],
+      "width": 1024,
+      "height": 768,
+      "response_format": "url"
+    }
+  },
+  "4": {
+    "class_type": "MediaHubGenerateImage",
+    "inputs": {
+      "api_key": [
+        "1",
+        0
+      ],
+      "request": [
+        "3",
+        0
+      ]
+    }
+  },
+  "5": {
+    "class_type": "PreviewImage",
+    "inputs": {
+      "images": [
+        "4",
+        0
+      ]
+    }
+  }
+}

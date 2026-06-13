@@ -2,11 +2,9 @@
 
 ## Scope
 
-The current implementation includes `MediaHub Text to Image`, `MediaHub Image
-to Image`, `MediaHub Text to Video`, and `MediaHub Image to Video` task nodes
-with the `MiniMax CN` provider. Do not introduce a provider framework or `extra_params` before the
-current provider path is complete and live-tested. Future provider/task
-implementations must follow `docs/AGENT_EXECUTION_PROTOCOL.md`.
+The implementation uses provider-specific config nodes and provider-neutral
+execution nodes. MiniMax CN and Agnes are supported. Agnes Image 2.0 is not
+supported; Agnes image integration targets Image 2.1 only.
 
 ## Local Environment
 
@@ -46,30 +44,17 @@ order or allowing ComfyUI to insert an extra widget can shift all later values.
 
 ## Architecture
 
-- `nodes.py`: ComfyUI node contracts and task dispatch (T2I, I2I, T2V pipeline,
-  I2V pipeline, API Key). T2V pipeline: `MediaHubT2VSubmit`,
-  `MediaHubVideoQueryStatus`, `MediaHubRetrieveVideo`. I2V pipeline:
-  `MediaHubI2VSubmit` (i2v/fl2v/s2v modes) reuses T2V QueryStatus + RetrieveVideo.
-- `mediahub/minimax_cn.py`: MiniMax CN payload validation and HTTP request.
-  T2V functions: `build_t2v_payload`, `submit_t2v_task`, `query_t2v_task`,
-  `retrieve_video_download_url`, `download_video_to_file`.
-  I2V functions: `build_i2v_payload`, `submit_i2v_task`.
+- `mediahub/core/`: stable request/job/result contracts, registry, and generic
+  image/video execution services.
+- `mediahub/providers/minimax_cn/`: isolated MiniMax CN adapters.
+- `mediahub/providers/agnes/`: isolated Agnes Image 2.1 and Video 2.0 adapters.
+- `nodes.py`: provider config nodes and provider-neutral execution nodes.
 - `mediahub/images.py`: URL/base64 image loading, tensor conversion, and
   tensor-to-base64 data URL conversion for I2I subject references.
-- `js/mediahub.js`: provider-dependent UI and API-key password widget. T2V
-  dynamically constrains resolution, duration, and fast_pretreatment by model.
-  I2V dynamically constrains model, resolution, duration, and fast_pretreatment
-  by mode (i2v/fl2v/s2v).
-- `examples/minimax_cn_t2i_preview.json`: T2I user-importable UI workflow.
-- `examples/minimax_cn_i2i_preview.json`: I2I user-importable UI workflow.
-- `examples/minimax_cn_t2v_preview.json`: T2V user-importable UI workflow.
-- `examples/minimax_cn_i2v_preview.json`: I2V user-importable UI workflow (i2v mode default).
-- `tests/fixtures/minimax_cn_t2i_prompt.json`: T2I deterministic API fixture.
-- `tests/fixtures/minimax_cn_i2i_prompt.json`: I2I deterministic API fixture.
-- `tests/fixtures/minimax_cn_t2v_prompt.json`: T2V deterministic API fixture.
-- `tests/fixtures/minimax_cn_i2v_prompt.json`: I2V deterministic API fixture.
-- `scripts/smoke_comfyui.py`: live schema and `/prompt` validation for T2I,
-  I2I, T2V, and I2V.
+- `js/mediahub.js`: provider-local dynamic UI and API-key password widget.
+- `examples/`: UI workflows for every provider/task path.
+- `tests/fixtures/`: deterministic API-format workflows.
+- `scripts/probe_agnes.py`: explicit paid/live Agnes behavior probe.
 
 ## Verification Layers
 
@@ -80,12 +65,9 @@ workflows:
 .venv/bin/python -m pytest -q
 node --check js/mediahub.js
 .venv/bin/python -m compileall -q .
-.venv/bin/python -m json.tool examples/minimax_cn_t2i_preview.json >/dev/null
-.venv/bin/python -m json.tool tests/fixtures/minimax_cn_t2i_prompt.json >/dev/null
-.venv/bin/python -m json.tool examples/minimax_cn_t2v_preview.json >/dev/null
-.venv/bin/python -m json.tool examples/minimax_cn_i2v_preview.json >/dev/null
-.venv/bin/python -m json.tool tests/fixtures/minimax_cn_t2v_prompt.json >/dev/null
-.venv/bin/python -m json.tool tests/fixtures/minimax_cn_i2v_prompt.json >/dev/null
+for file in examples/*.json tests/fixtures/*.json; do
+  .venv/bin/python -m json.tool "$file" >/dev/null
+done
 ```
 
 After restarting ComfyUI:
@@ -98,11 +80,11 @@ The smoke test uses an empty API key. A passing smoke test means ComfyUI
 accepted the full prompt structure; the queued execution is expected to stop at
 the empty-key validation without making a paid MiniMax request.
 
-For an explicit paid live test, fill `MINIMAX_CN_API_KEY` in `.api_env` and
-run:
+For explicit live provider probes, fill `.api_env` and run:
 
 ```bash
-.venv/bin/python scripts/smoke_comfyui.py --live
+.venv/bin/python scripts/probe_agnes.py --image
+.venv/bin/python scripts/probe_agnes.py --video
 ```
 
 Never print `.api_env`, include its values in logs, or commit it. Live mode must

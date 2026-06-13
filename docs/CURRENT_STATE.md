@@ -4,10 +4,14 @@ Last updated: 2026-06-13
 
 ## Product Status
 
-- Implemented: MiniMax CN Text-to-Image, MiniMax CN Image-to-Image,
-  MiniMax CN Text-to-Video, MiniMax CN Image-to-Video (I2V/FL2V/S2V).
-- Not implemented: MiniMax Global, Agnes, OpenAI Compatible, Gemini, Kling,
+- Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
+  Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
+  T2V/I2V/multi-image/keyframes.
+- Not implemented: Agnes Image 2.0, MiniMax Global, OpenAI Compatible, Gemini, Kling,
   secure local credential storage.
+- Architecture: provider-specific config nodes feed provider-neutral image and
+  video execution nodes through stable request/job contracts.
+- Old MediaHub task nodes and old workflows are intentionally unsupported.
 - MiniMax CN image endpoint:
   `https://api.minimaxi.com/v1/image_generation` (shared by T2I and I2I).
 - MiniMax CN video endpoints:
@@ -147,6 +151,22 @@ Last updated: 2026-06-13
   serialization.
 
 ## Verification Status
+
+Verified during the provider-isolation and Agnes integration on 2026-06-13:
+
+- `120` pytest tests passed.
+- Provider-isolation architecture tests passed.
+- Python compilation, JavaScript syntax, and all example/fixture JSON checks
+  passed.
+- Agnes Image 2.1 live T2I succeeded.
+- Agnes Image 2.1 live I2I with Data URI succeeded only with top-level
+  `image`; the copied example's `extra_body.image` returned HTTP 502.
+- Agnes Video 2.0 live T2V reached `completed`; the final URL field was
+  `remixed_from_video_id`.
+- Agnes Video 2.0 live I2V accepted a ComfyUI-style Data URI input and entered
+  `in_progress`.
+- ComfyUI backend was restarted, loaded the isolated provider architecture, and
+  `scripts/smoke_comfyui.py` confirmed all eight API workflows were accepted.
 
 Verified on the user's running ComfyUI environment on 2026-06-13 (T2I):
 

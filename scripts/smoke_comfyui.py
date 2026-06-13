@@ -10,10 +10,7 @@ from urllib.request import Request, urlopen
 
 
 ROOT = Path(__file__).resolve().parents[1]
-T2I_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_t2i_prompt.json"
-I2I_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_i2i_prompt.json"
-T2V_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_t2v_prompt.json"
-I2V_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_i2v_prompt.json"
+WORKFLOWS = sorted((ROOT / "tests" / "fixtures").glob("*_prompt.json"))
 API_ENV = ROOT / ".api_env"
 
 
@@ -58,13 +55,10 @@ def wait_for_prompt(base_url: str, prompt_id: str, timeout: int = 180) -> dict:
 def validate_workflow(
     base_url: str,
     workflow_path: Path,
-    node_classes: str | list[str],
+    node_classes: list[str],
     api_key: str = "",
 ) -> dict:
     """Validate that a fixture's node inputs match the live ComfyUI schema."""
-    if isinstance(node_classes, str):
-        node_classes = [node_classes]
-
     workflow = json.loads(workflow_path.read_text())
     if api_key:
         for node in workflow.values():
@@ -73,15 +67,17 @@ def validate_workflow(
 
     for node_class in node_classes:
         object_info = request_json(f"{base_url}/object_info/{node_class}")
-        live_required = set(object_info[node_class]["input"]["required"])
+        live_inputs = object_info[node_class]["input"]
+        live_required = set(live_inputs["required"])
+        live_accepted = live_required | set(live_inputs.get("optional") or {})
 
         target = next(
             node for node in workflow.values() if node["class_type"] == node_class
         )
         example_required = set(target["inputs"])
-        if live_required != example_required:
+        if not live_required <= example_required or not example_required <= live_accepted:
             missing = sorted(live_required - example_required)
-            extra = sorted(example_required - live_required)
+            extra = sorted(example_required - live_accepted)
             raise RuntimeError(
                 f"{node_class} API workflow/schema mismatch: "
                 f"missing={missing}, extra={extra}"
@@ -110,40 +106,36 @@ def main() -> int:
     base_url = args.base_url.rstrip("/")
 
     try:
-        api_key = ""
+        env = {}
         if args.live:
-            api_key = load_api_env(API_ENV).get("MINIMAX_CN_API_KEY", "")
-            if not api_key:
-                raise RuntimeError("MINIMAX_CN_API_KEY is empty or missing in .api_env")
+            env = load_api_env(API_ENV)
 
-        # T2I validation
-        t2i_result = validate_workflow(
-            base_url, T2I_WORKFLOW, "MediaHubTextToImage", api_key
-        )
-
-        # I2I validation
-        i2i_result = validate_workflow(
-            base_url, I2I_WORKFLOW, "MediaHubImageToImage", api_key
-        )
-
-        # T2V pipeline validation (three nodes share one fixture)
-        t2v_result = validate_workflow(
-            base_url,
-            T2V_WORKFLOW,
-            ["MediaHubT2VSubmit", "MediaHubVideoQueryStatus", "MediaHubRetrieveVideo"],
-            api_key,
-        )
-
-        # I2V pipeline validation (I2V Submit reuses Video QueryStatus + RetrieveVideo)
-        i2v_result = validate_workflow(
-            base_url,
-            I2V_WORKFLOW,
-            ["MediaHubI2VSubmit", "MediaHubVideoQueryStatus", "MediaHubRetrieveVideo"],
-            api_key,
-        )
+        results = []
+        for workflow_path in WORKFLOWS:
+            workflow = json.loads(workflow_path.read_text())
+            node_classes = sorted(
+                {
+                    node["class_type"]
+                    for node in workflow.values()
+                    if node["class_type"].startswith(("MediaHub", "MiniMax", "Agnes"))
+                }
+            )
+            api_key = ""
+            if args.live:
+                key_name = (
+                    "AGNES_API_KEY"
+                    if workflow_path.name.startswith("agnes_")
+                    else "MINIMAX_CN_API_KEY"
+                )
+                api_key = env.get(key_name, "")
+                if not api_key:
+                    raise RuntimeError(f"{key_name} is empty or missing in .api_env")
+            results.append(
+                (workflow_path.stem, validate_workflow(base_url, workflow_path, node_classes, api_key))
+            )
 
         if args.live:
-            for label, result in [("T2I", t2i_result), ("I2I", i2i_result), ("T2V", t2v_result), ("I2V", i2v_result)]:
+            for label, result in results:
                 prompt_id = result.get("prompt_id")
                 if not prompt_id:
                     raise RuntimeError(f"ComfyUI did not return a prompt_id for {label}")
@@ -169,12 +161,11 @@ def main() -> int:
     )
     if args.live:
         print(
-            "PASS: live MiniMax CN T2I, I2I, T2V, and I2V requests completed "
-            "successfully."
+            "PASS: live fixture requests completed successfully."
         )
     else:
         print(
-            "Queued jobs are expected to stop at the empty MiniMax CN API key; "
+            "Queued jobs are expected to stop at an empty provider API key; "
             "no paid API request is made."
         )
     return 0
