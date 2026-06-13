@@ -23,17 +23,16 @@ provider API keys.
 | Issue tracker | `https://github.com/vantang/ComfyUI-MediaHub/issues` |
 | OS support claim | OS independent |
 
-## Decisions Required Before First Publish
+## Remaining Decisions Before First Publish
 
 The immutable Registry node ID is `mediahub-cloud`. Recheck availability
 immediately before publishing.
 
 ### Compatibility Floor
 
-Set `[tool.comfy].requires-comfyui` only after clean-install verification
-establishes the oldest supported ComfyUI version. The plugin relies on the
-built-in `VIDEO` type and `comfy_api.latest.InputImpl`, so this must not be
-guessed.
+`[tool.comfy].requires-comfyui` is set to `>=0.24.0`, matching the clean-install
+and restarted-backend verification environment. The plugin relies on the
+built-in `VIDEO` type and `comfy_api.latest.InputImpl`.
 
 If frontend compatibility also has a tested floor, express it with a
 `comfyui-frontend-package` dependency.
@@ -44,7 +43,10 @@ Decide whether `0.1.0` is explicitly described as beta. Keep `0.1.0` for the
 first publish unless a prior Registry version is published.
 
 The first release includes Bailian CN. Every advertised provider/media-family
-path must have fresh live verification evidence.
+path should have fresh live verification evidence when credentials and paid
+quota are available. A real-key image-generation sample succeeded on
+2026-06-13; this does not establish live coverage for every provider or video
+path.
 
 ### Brand Assets
 
@@ -53,20 +55,16 @@ The initial assets are hosted from this repository:
 - Icon: `assets/mediahub-logo.png` (`400x400`)
 - Banner: `assets/mediahub-banner.png`
 
-### Publisher Profile
+### Registry Metadata Ownership
 
-Complete the public Registry publisher profile:
-
-- Short publisher description
-- Logo
-- Source-code repository or GitHub profile
-- Support URL
-- Website, if applicable
+The Registry publisher page currently only exposes the publisher display name.
+Node description, source, documentation, support, icon, and banner metadata are
+owned by `pyproject.toml` and become visible on the Node page after publishing.
 
 ## Required Accounts and Secrets
 
 - Create a Registry publishing API key scoped to publisher `vantang`.
-- Store it as the GitHub Actions secret `REGISTRY_ACCESS_TOKEN`.
+- Store it as the GitHub Actions secret `COMFYUI_REGISTRY_ACCESS_TOKEN`.
 - Never commit the token or place it in this file.
 
 ## Repository Metadata

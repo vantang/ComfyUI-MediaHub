@@ -7,7 +7,8 @@ so fixes to a published version are released under a new version number.
 
 ## [Unreleased]
 
-- Complete paid live verification for every advertised provider/media family.
+- Expand paid live verification beyond the successful real-key image-generation
+  sample to every advertised provider/media family.
 - Verify a clean Registry installation before the first public release.
 
 ## [0.1.0] - 2026-06-13
@@ -33,6 +34,7 @@ Initial release candidate.
 - `221` pytest tests passed.
 - Python compilation, JavaScript syntax, and all workflow JSON checks passed.
 - A restarted ComfyUI `0.24.0` backend accepted every API workflow fixture.
+- A real-key image-generation sample completed successfully.
 
 ### Known Limitations
 

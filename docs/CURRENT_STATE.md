@@ -11,7 +11,8 @@ Last updated: 2026-06-13
   T2V/I2V (wan2.7-t2v/i2v), R2V and VideoEdit adapters ready; HappyHorse
   Bailian CN T2V/I2V (happyhorse-1.0), R2V and VideoEdit adapters ready.
 - Not implemented: Agnes Image 2.0, MiniMax Global, OpenAI Compatible, Gemini, Kling,
-  secure local credential storage, Seed/Wan/HappyHorse live verification,
+  secure local credential storage, complete Seed/Wan/HappyHorse live
+  verification across all advertised operations,
   Wan/HappyHorse R2V and VideoEdit config nodes, UI workflow examples for
   R2V and VideoEdit.
 - Architecture: provider-specific config nodes feed provider-neutral image and
@@ -191,6 +192,18 @@ Last updated: 2026-06-13
   serialization.
 
 ## Verification Status
+
+Release-candidate verification on 2026-06-13:
+
+- A user-run sample with a real provider API key completed image generation
+  successfully. This confirms the sampled live image path and credential flow;
+  it does not claim live verification for every provider or video operation.
+- `221` pytest tests passed locally and in GitHub Actions on Python 3.10 and
+  Python 3.12.
+- Python compilation, JavaScript syntax, workflow JSON validation, tracked-file
+  credential scanning, Registry metadata validation, and package inspection
+  passed.
+- A restarted ComfyUI `0.24.0` backend accepted every API workflow fixture.
 
 Verified during the provider-isolation and Agnes integration on 2026-06-13:
 
