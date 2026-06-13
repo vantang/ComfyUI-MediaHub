@@ -11,6 +11,10 @@ Last updated: 2026-06-13
   secure local credential storage.
 - Architecture: provider-specific config nodes feed provider-neutral image and
   video execution nodes through stable request/job contracts.
+- Media-family isolation: image and video own separate result contracts,
+  services, typed requests, execution nodes, provider operations, workflows,
+  and tests. Future audio/music must be added as another independent vertical
+  slice.
 - Old MediaHub task nodes and old workflows are intentionally unsupported.
 - MiniMax CN image endpoint:
   `https://api.minimaxi.com/v1/image_generation` (shared by T2I and I2I).
@@ -20,6 +24,16 @@ Last updated: 2026-06-13
   - File: `https://api.minimaxi.com/v1/files/retrieve`
 
 ## Current UI Contract
+
+- User-facing workflows use three left-to-right regions: inputs, provider
+  configuration, and execution/outputs.
+- `MediaHub API Key` uses one compact row containing the masked password input
+  and visibility toggle.
+- Provider config nodes are grouped under
+  `MediaHub/Provider/<Provider>/<Media Family>`; provider-neutral `Image`,
+  `Video`, and `Inputs` remain at the MediaHub top level.
+- API-format fixtures are deterministic smoke-test inputs, not visual workflow
+  templates.
 
 ### Text to Image (T2I)
 
@@ -154,7 +168,7 @@ Last updated: 2026-06-13
 
 Verified during the provider-isolation and Agnes integration on 2026-06-13:
 
-- `120` pytest tests passed.
+- `120` pytest tests passed before the workflow-layout follow-up.
 - Provider-isolation architecture tests passed.
 - Python compilation, JavaScript syntax, and all example/fixture JSON checks
   passed.
@@ -167,6 +181,20 @@ Verified during the provider-isolation and Agnes integration on 2026-06-13:
   `in_progress`.
 - ComfyUI backend was restarted, loaded the isolated provider architecture, and
   `scripts/smoke_comfyui.py` confirmed all eight API workflows were accepted.
+
+Verified during the workflow-layout and media-family-isolation follow-up on
+2026-06-13:
+
+- `123` pytest tests passed.
+- All eight user-facing workflows use the canonical input/config/output layout.
+- The API Key node is compact and keeps its password field and visibility
+  control on one row.
+- A restarted ComfyUI backend exposed provider config nodes under
+  `MediaHub/Provider/<Provider>/<Media Family>` and accepted all eight API
+  workflow structures.
+- Agnes image and video modules no longer import each other; shared Agnes
+  errors live in `mediahub/providers/agnes/common.py`.
+- Architecture tests prohibit sibling image/video provider-module imports.
 
 Verified on the user's running ComfyUI environment on 2026-06-13 (T2I):
 

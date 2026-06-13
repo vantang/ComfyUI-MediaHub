@@ -3,7 +3,7 @@ from typing import Any, Callable
 import requests
 
 from ...core.contracts import MediaJob
-from .image_21 import AgnesAPIError
+from .common import AgnesAPIError
 
 
 URL = "https://apihub.agnes-ai.com/v1/videos"

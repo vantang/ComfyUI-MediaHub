@@ -30,3 +30,14 @@ def test_provider_packages_do_not_cross_import_or_import_comfyui():
         if "minimax_cn" in path.parts:
             assert not any("agnes" in name for name in names)
 
+
+def test_provider_media_modules_do_not_import_sibling_media_modules():
+    provider_root = ROOT / "mediahub" / "providers"
+    for path in provider_root.rglob("*.py"):
+        if not (path.stem.startswith("image") or path.stem.startswith("video")):
+            continue
+        sibling_prefix = "video" if path.stem.startswith("image") else "image"
+        assert not any(
+            name == sibling_prefix or name.startswith(f"{sibling_prefix}_")
+            for name in imports(path)
+        ), path

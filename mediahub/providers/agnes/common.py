@@ -1,0 +1,2 @@
+class AgnesAPIError(RuntimeError):
+    pass

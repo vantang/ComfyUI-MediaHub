@@ -275,15 +275,40 @@ function addAPIKeyVisibilityToggle(node) {
     apiKeyWidget.onRemove?.();
     node.widgets.splice(originalIndex, 1);
 
+    const container = document.createElement("div");
+    container.className = "mediahub-api-key-row";
+    container.style.display = "flex";
+    container.style.alignItems = "center";
+    container.style.gap = "6px";
+    container.style.width = "100%";
+    container.style.height = "28px";
+
     const input = document.createElement("input");
     input.type = "password";
     input.placeholder = "API Key";
     input.autocomplete = "off";
     input.value = initialValue;
-    input.style.width = "100%";
+    input.style.flex = "1";
+    input.style.minWidth = "0";
+    input.style.height = "28px";
     input.style.boxSizing = "border-box";
 
-    const passwordWidget = node.addDOMWidget("api_key", "string", input, {
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.title = "Show API Key";
+    toggle.textContent = "Show";
+    toggle.style.height = "28px";
+    toggle.style.padding = "0 8px";
+    toggle.addEventListener("click", () => {
+        const masked = input.type === "password";
+        input.type = masked ? "text" : "password";
+        toggle.title = masked ? "Hide API Key" : "Show API Key";
+        toggle.textContent = masked ? "Hide" : "Show";
+    });
+
+    container.append(input, toggle);
+
+    const passwordWidget = node.addDOMWidget("api_key", "string", container, {
         getValue: () => input.value,
         setValue: (value) => {
             input.value = value ?? "";
@@ -291,14 +316,9 @@ function addAPIKeyVisibilityToggle(node) {
     });
     node.widgets.splice(originalIndex, 0, node.widgets.pop());
 
-    const toggle = node.addWidget("button", "Show API Key", null, () => {
-        const masked = input.type === "password";
-        input.type = masked ? "text" : "password";
-        toggle.name = masked ? "Hide API Key" : "Show API Key";
-        node.graph?.setDirtyCanvas(true, true);
-    }, { serialize: false });
-
     passwordWidget.serializeValue = () => input.value;
+    passwordWidget.computeSize = () => [0, 34];
+    node.setSize([Math.max(node.size[0], 300), 72]);
 }
 
 app.registerExtension({

@@ -60,7 +60,7 @@ class MiniMaxCNT2IConfig:
     RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/MiniMax CN/Image"
+    CATEGORY = "MediaHub/Provider/MiniMax CN/Image"
 
     def build(self, **kwargs):
         payload = registry.call("MiniMax CN", "image.t2i.build", **kwargs)
@@ -73,7 +73,7 @@ class MiniMaxCNI2IConfig:
     RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/MiniMax CN/Image"
+    CATEGORY = "MediaHub/Provider/MiniMax CN/Image"
 
     def build(self, subject_image: torch.Tensor, **kwargs):
         refs = [{"type": "character", "image_file": value} for value in image_tensor_to_base64_data_url(subject_image)]
@@ -99,7 +99,7 @@ class AgnesImage21T2IConfig:
     RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/Agnes/Image"
+    CATEGORY = "MediaHub/Provider/Agnes/Image"
 
     def build(self, prompt, width, height, response_format):
         payload = registry.call("Agnes", "image.t2i.build", prompt=prompt, width=width, height=height, response_format=response_format)
@@ -112,7 +112,7 @@ class AgnesImage21I2IConfig:
     RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/Agnes/Image"
+    CATEGORY = "MediaHub/Provider/Agnes/Image"
 
     def build(self, prompt, width, height, response_format, image):
         images = image_tensor_to_base64_data_url(image)
@@ -154,7 +154,7 @@ class MiniMaxCNT2VConfig:
     RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/MiniMax CN/Video"
+    CATEGORY = "MediaHub/Provider/MiniMax CN/Video"
 
     def build(self, **kwargs):
         return _request("MiniMax CN", "video.submit", registry.call("MiniMax CN", "video.t2v.build", **kwargs))
@@ -172,7 +172,7 @@ class MiniMaxCNI2VConfig:
     RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/MiniMax CN/Video"
+    CATEGORY = "MediaHub/Provider/MiniMax CN/Video"
 
     def build(self, mode, first_frame_image=None, last_frame_image=None, subject_image=None, **kwargs):
         first = image_tensor_to_base64_data_url(first_frame_image)[0] if first_frame_image is not None else ""
@@ -205,7 +205,7 @@ class AgnesVideo20T2VConfig:
     RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/Agnes/Video"
+    CATEGORY = "MediaHub/Provider/Agnes/Video"
 
     def build(self, **kwargs):
         payload = registry.call("Agnes", "video.build", images=[], mode="t2v", **kwargs)
@@ -218,7 +218,7 @@ class AgnesVideo20I2VConfig:
     RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
     RETURN_NAMES = ("request",)
     FUNCTION = "build"
-    CATEGORY = "MediaHub/Agnes/Video"
+    CATEGORY = "MediaHub/Provider/Agnes/Video"
 
     def build(self, image, mode, **kwargs):
         payload = registry.call("Agnes", "video.build", images=image_tensor_to_base64_data_url(image), mode=mode, **kwargs)

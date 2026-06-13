@@ -54,6 +54,8 @@ order or allowing ComfyUI to insert an extra widget can shift all later values.
 - `js/mediahub.js`: provider-local dynamic UI and API-key password widget.
 - `examples/`: UI workflows for every provider/task path.
 - `tests/fixtures/`: deterministic API-format workflows.
+- `scripts/layout_examples.py`: canonical left/input, middle/config, and
+  right/output layout for user-facing examples. API fixtures remain layout-free.
 - `scripts/probe_agnes.py`: explicit paid/live Agnes behavior probe.
 
 ## Verification Layers
@@ -99,3 +101,4 @@ A node/schema change is complete only when:
 2. The live smoke test passes against a restarted backend.
 3. The UI example is imported and queues without parameter-validation errors.
 4. `docs/CURRENT_STATE.md` reflects the result and any remaining gap.
+5. User-facing workflow layout tests pass and preserve the three-region layout.

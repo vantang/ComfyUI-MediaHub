@@ -3,14 +3,11 @@ from typing import Any, Callable
 import requests
 
 from ...core.contracts import ImageResult
+from .common import AgnesAPIError
 
 
 URL = "https://apihub.agnes-ai.com/v1/images/generations"
 MODEL = "agnes-image-2.1-flash"
-
-
-class AgnesAPIError(RuntimeError):
-    pass
 
 
 def _base(prompt: str, width: int, height: int) -> dict[str, Any]:

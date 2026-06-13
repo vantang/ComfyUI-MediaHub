@@ -73,6 +73,21 @@ def test_old_nodes_are_removed_and_new_nodes_are_exported():
         assert name in nodes.NODE_CLASS_MAPPINGS
 
 
+def test_provider_config_nodes_are_grouped_below_provider_category():
+    provider_nodes = {
+        nodes.MiniMaxCNT2IConfig: "MiniMax CN",
+        nodes.MiniMaxCNI2IConfig: "MiniMax CN",
+        nodes.MiniMaxCNT2VConfig: "MiniMax CN",
+        nodes.MiniMaxCNI2VConfig: "MiniMax CN",
+        nodes.AgnesImage21T2IConfig: "Agnes",
+        nodes.AgnesImage21I2IConfig: "Agnes",
+        nodes.AgnesVideo20T2VConfig: "Agnes",
+        nodes.AgnesVideo20I2VConfig: "Agnes",
+    }
+    for node, provider in provider_nodes.items():
+        assert node.CATEGORY.startswith(f"MediaHub/Provider/{provider}/")
+
+
 def test_plugin_loads_as_isolated_comfyui_package(tmp_path):
     root = Path(__file__).resolve().parents[1]
     script = f"""
@@ -95,3 +110,6 @@ def test_frontend_keeps_password_dom_widget_and_new_config_classes():
     assert "MiniMaxCNT2IConfig" in source
     assert "AgnesVideo20T2VConfig" in source
     assert "widget.hidden" not in source
+    assert 'container.className = "mediahub-api-key-row"' in source
+    assert 'toggle.title = "Show API Key"' in source
+    assert 'node.setSize([Math.max(node.size[0], 300), 72])' in source

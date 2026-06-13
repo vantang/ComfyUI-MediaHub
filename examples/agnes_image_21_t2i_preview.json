@@ -6,12 +6,12 @@
       "id": 1,
       "type": "MediaHubAPIKey",
       "pos": [
-        60,
-        80
+        80,
+        100
       ],
       "size": [
-        360,
-        220
+        340,
+        72
       ],
       "flags": {},
       "order": 0,
@@ -38,12 +38,12 @@
       "id": 2,
       "type": "PrimitiveStringMultiline",
       "pos": [
-        490,
-        80
+        80,
+        220
       ],
       "size": [
-        360,
-        220
+        420,
+        170
       ],
       "flags": {},
       "order": 1,
@@ -70,12 +70,12 @@
       "id": 3,
       "type": "AgnesImage21T2IConfig",
       "pos": [
-        920,
-        80
+        620,
+        140
       ],
       "size": [
-        360,
-        220
+        420,
+        300
       ],
       "flags": {},
       "order": 2,
@@ -110,12 +110,12 @@
       "id": 4,
       "type": "MediaHubGenerateImage",
       "pos": [
-        1350,
-        80
+        1160,
+        140
       ],
       "size": [
         360,
-        220
+        130
       ],
       "flags": {},
       "order": 3,
@@ -163,12 +163,12 @@
       "id": 5,
       "type": "PreviewImage",
       "pos": [
-        60,
-        430
+        1160,
+        350
       ],
       "size": [
-        360,
-        220
+        460,
+        380
       ],
       "flags": {},
       "order": 4,
@@ -221,7 +221,47 @@
       "IMAGE"
     ]
   ],
-  "groups": [],
+  "groups": [
+    {
+      "id": 1,
+      "title": "Inputs / 输入",
+      "bounding": [
+        40,
+        40,
+        500,
+        780
+      ],
+      "color": "#3f789e",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 2,
+      "title": "Provider Config / 配置",
+      "bounding": [
+        580,
+        40,
+        500,
+        780
+      ],
+      "color": "#9e7b3f",
+      "font_size": 24,
+      "flags": {}
+    },
+    {
+      "id": 3,
+      "title": "Outputs / 输出",
+      "bounding": [
+        1120,
+        40,
+        540,
+        780
+      ],
+      "color": "#4b8a55",
+      "font_size": 24,
+      "flags": {}
+    }
+  ],
   "config": {},
   "extra": {},
   "version": 0.4

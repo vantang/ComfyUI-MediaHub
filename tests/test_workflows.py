@@ -42,3 +42,34 @@ def test_all_provider_workflows_use_generic_execution_nodes():
             assert "MediaHubGenerateImage" in classes
         if "video" in path.name or "t2v" in path.name or "i2v" in path.name:
             assert {"MediaHubSubmitVideo", "MediaHubResolveVideo"} <= classes
+
+
+def test_user_workflows_follow_three_region_layout():
+    for path in (ROOT / "examples").glob("*_preview.json"):
+        workflow = json.loads(path.read_text())
+        groups = {group["title"]: group for group in workflow["groups"]}
+        assert set(groups) == {"Inputs / 输入", "Provider Config / 配置", "Outputs / 输出"}
+
+        by_type = {item["type"]: item for item in workflow["nodes"]}
+        assert by_type["MediaHubAPIKey"]["pos"][0] < 500
+        assert by_type["MediaHubAPIKey"]["size"][1] <= 90
+
+        config = next(
+            item
+            for item in workflow["nodes"]
+            if item["type"].endswith("Config")
+        )
+        assert 500 <= config["pos"][0] < 1050
+
+        execution_types = {
+            "MediaHubGenerateImage",
+            "MediaHubSubmitVideo",
+            "MediaHubResolveVideo",
+            "PreviewImage",
+            "SaveVideo",
+        }
+        execution_nodes = [
+            item for item in workflow["nodes"] if item["type"] in execution_types
+        ]
+        assert execution_nodes
+        assert all(item["pos"][0] >= 1050 for item in execution_nodes)

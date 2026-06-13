@@ -47,7 +47,8 @@ ln -s /path/to/ComfyUI-MediaHub ~/ComfyUI/custom_nodes/ComfyUI-MediaHub
 ```
 
 重启 ComfyUI 后，从 `MediaHub` 分类添加节点。`examples/` 包含每个已支持路径的
-可导入 UI workflow。
+可导入 UI workflow。示例统一按左侧输入、中间 Provider 配置、右侧执行与输出
+排列；`tests/fixtures/` 中的 API workflow 仅用于自动化测试。
 
 ## API Key 风险
 
@@ -79,6 +80,8 @@ node --check js/mediahub.js
 - 通用服务和通用执行节点不得按 Provider 名称分支。
 - 新 Provider 通过注册独立 operation adapter 接入。
 - 修改某个 Provider 不应要求修改其他 Provider 文件。
+- 图片、视频、未来音频分别作为独立能力切片实现；新增音频不得修改图片或视频
+  服务来复用流程。
 
 详细规范见 `AGENTS.md`、`docs/DEVELOPMENT.md` 和
 `docs/HANDOFF_NEXT_PROVIDER.md`。
