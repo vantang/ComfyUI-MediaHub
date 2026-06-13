@@ -103,7 +103,7 @@
     },
     {
       "id": 4,
-      "type": "MediaHubT2VQueryStatus",
+      "type": "MediaHubVideoQueryStatus",
       "pos": [1000, 80],
       "size": [360, 130],
       "flags": {},
@@ -147,13 +147,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MediaHubT2VQueryStatus"
+        "Node name for S&R": "MediaHubVideoQueryStatus"
       },
       "widgets_values": []
     },
     {
       "id": 5,
-      "type": "MediaHubT2VRetrieveVideo",
+      "type": "MediaHubRetrieveVideo",
       "pos": [1440, 80],
       "size": [360, 110],
       "flags": {},
@@ -185,7 +185,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MediaHubT2VRetrieveVideo"
+        "Node name for S&R": "MediaHubRetrieveVideo"
       },
       "widgets_values": []
     },

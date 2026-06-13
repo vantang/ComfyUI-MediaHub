@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 T2I_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_t2i_prompt.json"
 I2I_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_i2i_prompt.json"
 T2V_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_t2v_prompt.json"
+I2V_WORKFLOW = ROOT / "tests" / "fixtures" / "minimax_cn_i2v_prompt.json"
 API_ENV = ROOT / ".api_env"
 
 
@@ -129,12 +130,20 @@ def main() -> int:
         t2v_result = validate_workflow(
             base_url,
             T2V_WORKFLOW,
-            ["MediaHubT2VSubmit", "MediaHubT2VQueryStatus", "MediaHubT2VRetrieveVideo"],
+            ["MediaHubT2VSubmit", "MediaHubVideoQueryStatus", "MediaHubRetrieveVideo"],
+            api_key,
+        )
+
+        # I2V pipeline validation (I2V Submit reuses Video QueryStatus + RetrieveVideo)
+        i2v_result = validate_workflow(
+            base_url,
+            I2V_WORKFLOW,
+            ["MediaHubI2VSubmit", "MediaHubVideoQueryStatus", "MediaHubRetrieveVideo"],
             api_key,
         )
 
         if args.live:
-            for label, result in [("T2I", t2i_result), ("I2I", i2i_result), ("T2V", t2v_result)]:
+            for label, result in [("T2I", t2i_result), ("I2I", i2i_result), ("T2V", t2v_result), ("I2V", i2v_result)]:
                 prompt_id = result.get("prompt_id")
                 if not prompt_id:
                     raise RuntimeError(f"ComfyUI did not return a prompt_id for {label}")
@@ -160,7 +169,7 @@ def main() -> int:
     )
     if args.live:
         print(
-            "PASS: live MiniMax CN T2I, I2I, and T2V requests completed "
+            "PASS: live MiniMax CN T2I, I2I, T2V, and I2V requests completed "
             "successfully."
         )
     else:

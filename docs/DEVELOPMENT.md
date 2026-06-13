@@ -3,8 +3,8 @@
 ## Scope
 
 The current implementation includes `MediaHub Text to Image`, `MediaHub Image
-to Image`, and `MediaHub Text to Video` task nodes with the `MiniMax CN`
-provider. Do not introduce a provider framework or `extra_params` before the
+to Image`, `MediaHub Text to Video`, and `MediaHub Image to Video` task nodes
+with the `MiniMax CN` provider. Do not introduce a provider framework or `extra_params` before the
 current provider path is complete and live-tested. Future provider/task
 implementations must follow `docs/AGENT_EXECUTION_PROTOCOL.md`.
 
@@ -47,23 +47,29 @@ order or allowing ComfyUI to insert an extra widget can shift all later values.
 ## Architecture
 
 - `nodes.py`: ComfyUI node contracts and task dispatch (T2I, I2I, T2V pipeline,
-  API Key). T2V pipeline: `MediaHubT2VSubmit`, `MediaHubT2VQueryStatus`,
-  `MediaHubT2VRetrieveVideo`.
+  I2V pipeline, API Key). T2V pipeline: `MediaHubT2VSubmit`,
+  `MediaHubVideoQueryStatus`, `MediaHubRetrieveVideo`. I2V pipeline:
+  `MediaHubI2VSubmit` (i2v/fl2v/s2v modes) reuses T2V QueryStatus + RetrieveVideo.
 - `mediahub/minimax_cn.py`: MiniMax CN payload validation and HTTP request.
   T2V functions: `build_t2v_payload`, `submit_t2v_task`, `query_t2v_task`,
   `retrieve_video_download_url`, `download_video_to_file`.
+  I2V functions: `build_i2v_payload`, `submit_i2v_task`.
 - `mediahub/images.py`: URL/base64 image loading, tensor conversion, and
   tensor-to-base64 data URL conversion for I2I subject references.
 - `js/mediahub.js`: provider-dependent UI and API-key password widget. T2V
   dynamically constrains resolution, duration, and fast_pretreatment by model.
+  I2V dynamically constrains model, resolution, duration, and fast_pretreatment
+  by mode (i2v/fl2v/s2v).
 - `examples/minimax_cn_t2i_preview.json`: T2I user-importable UI workflow.
 - `examples/minimax_cn_i2i_preview.json`: I2I user-importable UI workflow.
 - `examples/minimax_cn_t2v_preview.json`: T2V user-importable UI workflow.
+- `examples/minimax_cn_i2v_preview.json`: I2V user-importable UI workflow (i2v mode default).
 - `tests/fixtures/minimax_cn_t2i_prompt.json`: T2I deterministic API fixture.
 - `tests/fixtures/minimax_cn_i2i_prompt.json`: I2I deterministic API fixture.
 - `tests/fixtures/minimax_cn_t2v_prompt.json`: T2V deterministic API fixture.
+- `tests/fixtures/minimax_cn_i2v_prompt.json`: I2V deterministic API fixture.
 - `scripts/smoke_comfyui.py`: live schema and `/prompt` validation for T2I,
-  I2I, and T2V.
+  I2I, T2V, and I2V.
 
 ## Verification Layers
 
@@ -77,7 +83,9 @@ node --check js/mediahub.js
 .venv/bin/python -m json.tool examples/minimax_cn_t2i_preview.json >/dev/null
 .venv/bin/python -m json.tool tests/fixtures/minimax_cn_t2i_prompt.json >/dev/null
 .venv/bin/python -m json.tool examples/minimax_cn_t2v_preview.json >/dev/null
+.venv/bin/python -m json.tool examples/minimax_cn_i2v_preview.json >/dev/null
 .venv/bin/python -m json.tool tests/fixtures/minimax_cn_t2v_prompt.json >/dev/null
+.venv/bin/python -m json.tool tests/fixtures/minimax_cn_i2v_prompt.json >/dev/null
 ```
 
 After restarting ComfyUI:

@@ -591,19 +591,19 @@ def test_t2v_submit_rejects_unsupported_provider():
         raise AssertionError("Expected unsupported provider to be rejected")
 
 
-# --- MediaHubT2VQueryStatus ---
+# --- MediaHubVideoQueryStatus ---
 
 
 def test_t2v_query_contract():
-    input_types = nodes.MediaHubT2VQueryStatus.INPUT_TYPES()
+    input_types = nodes.MediaHubVideoQueryStatus.INPUT_TYPES()
     required = input_types["required"]
 
     assert required["provider"][0] == "STRING"
     assert required["provider"][1]["forceInput"] is True
     assert required["api_key"][1]["forceInput"] is True
     assert required["task_id"][1]["forceInput"] is True
-    assert nodes.MediaHubT2VQueryStatus.RETURN_TYPES == ("STRING", "STRING", "STRING")
-    assert nodes.MediaHubT2VQueryStatus.RETURN_NAMES == (
+    assert nodes.MediaHubVideoQueryStatus.RETURN_TYPES == ("STRING", "STRING", "STRING")
+    assert nodes.MediaHubVideoQueryStatus.RETURN_NAMES == (
         "file_id",
         "video_info",
         "raw_json",
@@ -611,7 +611,7 @@ def test_t2v_query_contract():
 
 
 def test_t2v_query_exposes_every_parameter():
-    required = nodes.MediaHubT2VQueryStatus.INPUT_TYPES()["required"]
+    required = nodes.MediaHubVideoQueryStatus.INPUT_TYPES()["required"]
 
     assert set(required) == {"provider", "api_key", "task_id"}
     assert required["provider"][1]["forceInput"] is True
@@ -632,7 +632,7 @@ def test_t2v_query_returns_file_id_on_success(monkeypatch):
 
     monkeypatch.setattr(nodes, "query_t2v_task", fake_query)
 
-    result = nodes.MediaHubT2VQueryStatus().query(
+    result = nodes.MediaHubVideoQueryStatus().query(
         provider="MiniMax CN",
         api_key="secret",
         task_id="task-1",
@@ -648,7 +648,7 @@ def test_t2v_query_returns_file_id_on_success(monkeypatch):
 
 def test_t2v_query_rejects_unsupported_provider():
     try:
-        nodes.MediaHubT2VQueryStatus().query(
+        nodes.MediaHubVideoQueryStatus().query(
             provider="Other",
             api_key="key",
             task_id="task-1",
@@ -659,23 +659,23 @@ def test_t2v_query_rejects_unsupported_provider():
         raise AssertionError("Expected unsupported provider to be rejected")
 
 
-# --- MediaHubT2VRetrieveVideo ---
+# --- MediaHubRetrieveVideo ---
 
 
 def test_t2v_retrieve_contract():
-    input_types = nodes.MediaHubT2VRetrieveVideo.INPUT_TYPES()
+    input_types = nodes.MediaHubRetrieveVideo.INPUT_TYPES()
     required = input_types["required"]
 
     assert required["provider"][0] == "STRING"
     assert required["provider"][1]["forceInput"] is True
     assert required["api_key"][1]["forceInput"] is True
     assert required["file_id"][1]["forceInput"] is True
-    assert nodes.MediaHubT2VRetrieveVideo.RETURN_TYPES == ("VIDEO",)
-    assert nodes.MediaHubT2VRetrieveVideo.RETURN_NAMES == ("video",)
+    assert nodes.MediaHubRetrieveVideo.RETURN_TYPES == ("VIDEO",)
+    assert nodes.MediaHubRetrieveVideo.RETURN_NAMES == ("video",)
 
 
 def test_t2v_retrieve_exposes_every_parameter():
-    required = nodes.MediaHubT2VRetrieveVideo.INPUT_TYPES()["required"]
+    required = nodes.MediaHubRetrieveVideo.INPUT_TYPES()["required"]
 
     assert set(required) == {"provider", "api_key", "file_id"}
 
@@ -710,7 +710,7 @@ def test_t2v_retrieve_downloads_and_wraps_video(monkeypatch, tmp_path):
     monkeypatch.setattr(nodes, "retrieve_video_download_url", fake_retrieve_url)
     monkeypatch.setattr(nodes, "download_video_to_file", fake_download)
 
-    result = nodes.MediaHubT2VRetrieveVideo().retrieve(
+    result = nodes.MediaHubRetrieveVideo().retrieve(
         provider="MiniMax CN",
         api_key="secret",
         file_id="file-123",
@@ -722,7 +722,7 @@ def test_t2v_retrieve_downloads_and_wraps_video(monkeypatch, tmp_path):
 
 def test_t2v_retrieve_rejects_unsupported_provider():
     try:
-        nodes.MediaHubT2VRetrieveVideo().retrieve(
+        nodes.MediaHubRetrieveVideo().retrieve(
             provider="Other",
             api_key="key",
             file_id="file-1",
@@ -746,11 +746,11 @@ def test_t2v_nodes_included_in_mappings():
     )
     assert (
         nodes.NODE_DISPLAY_NAME_MAPPINGS["MediaHubT2VQueryStatus"]
-        == "MediaHub T2V Query Status"
+        == "MediaHub Video Query Status"
     )
     assert (
         nodes.NODE_DISPLAY_NAME_MAPPINGS["MediaHubT2VRetrieveVideo"]
-        == "MediaHub T2V Retrieve Video"
+        == "MediaHub Retrieve Video"
     )
 
 
@@ -770,14 +770,14 @@ def test_t2v_api_fixture_has_all_pipeline_nodes():
     query = next(
         node
         for node in api_workflow.values()
-        if node["class_type"] == "MediaHubT2VQueryStatus"
+        if node["class_type"] == "MediaHubVideoQueryStatus"
     )
     assert "task_id" in query["inputs"]
 
     retrieve = next(
         node
         for node in api_workflow.values()
-        if node["class_type"] == "MediaHubT2VRetrieveVideo"
+        if node["class_type"] == "MediaHubRetrieveVideo"
     )
     assert "file_id" in retrieve["inputs"]
 

@@ -39,6 +39,61 @@ T2V_CAMERA_CONTROL_MODELS = ("MiniMax-Hailuo-2.3", "MiniMax-Hailuo-02", "T2V-01-
 T2V_FAST_PRETREATMENT_MODELS = ("MiniMax-Hailuo-2.3", "MiniMax-Hailuo-02")
 
 
+# --- I2V (Image-to-Video, First-Last-Frame, Subject-reference) ---
+
+I2V_MODES = ("i2v", "fl2v", "s2v")
+
+# I2V mode models
+I2V_MODELS = (
+    "MiniMax-Hailuo-2.3",
+    "MiniMax-Hailuo-2.3-Fast",
+    "MiniMax-Hailuo-02",
+    "I2V-01-Director",
+    "I2V-01-live",
+    "I2V-01",
+)
+I2V_FAST_PRETREATMENT_MODELS = (
+    "MiniMax-Hailuo-2.3",
+    "MiniMax-Hailuo-2.3-Fast",
+    "MiniMax-Hailuo-02",
+)
+# I2V model -> supported resolutions
+I2V_MODEL_RESOLUTIONS: dict[str, tuple[str, ...]] = {
+    "MiniMax-Hailuo-2.3": ("768P", "1080P"),
+    "MiniMax-Hailuo-2.3-Fast": ("768P", "1080P"),
+    "MiniMax-Hailuo-02": ("512P", "768P", "1080P"),
+    "I2V-01-Director": ("720P",),
+    "I2V-01-live": ("720P",),
+    "I2V-01": ("720P",),
+}
+# (I2V model, resolution) -> supported durations
+I2V_DURATION_MAP: dict[tuple[str, str], tuple[int, ...]] = {
+    ("MiniMax-Hailuo-2.3", "768P"): (6, 10),
+    ("MiniMax-Hailuo-2.3", "1080P"): (6,),
+    ("MiniMax-Hailuo-2.3", "512P"): (),
+    ("MiniMax-Hailuo-2.3-Fast", "768P"): (6, 10),
+    ("MiniMax-Hailuo-2.3-Fast", "1080P"): (6,),
+    ("MiniMax-Hailuo-2.3-Fast", "512P"): (),
+    ("MiniMax-Hailuo-02", "512P"): (6, 10),
+    ("MiniMax-Hailuo-02", "768P"): (6, 10),
+    ("MiniMax-Hailuo-02", "1080P"): (6,),
+    ("I2V-01-Director", "720P"): (6,),
+    ("I2V-01-live", "720P"): (6,),
+    ("I2V-01", "720P"): (6,),
+}
+
+# FL2V mode - only MiniMax-Hailuo-02
+FL2V_MODEL = "MiniMax-Hailuo-02"
+FL2V_RESOLUTIONS = ("768P", "1080P")
+FL2V_DURATION_MAP: dict[str, tuple[int, ...]] = {
+    "768P": (6, 10),
+    "1080P": (6,),
+}
+
+# S2V mode - only S2V-01
+S2V_MODEL = "S2V-01"
+
+
 class MiniMaxCNAPIError(RuntimeError):
     """Raised when MiniMax CN returns an invalid or unsuccessful response."""
 
@@ -487,3 +542,221 @@ def generate_minimax_cn_video(
     download_video_to_file(url=download_url, output_path=video_path, get=get)
 
     return video_path, last_raw
+
+
+# --- I2V (Image-to-Video) ---
+
+
+def build_i2v_payload(
+    mode: str,
+    model: str,
+    prompt: str,
+    first_frame_data_url: str,
+    last_frame_data_url: str,
+    subject_image_data_urls: list[str],
+    resolution: str,
+    duration: int,
+    prompt_optimizer: bool,
+    fast_pretreatment: bool,
+    aigc_watermark: bool,
+) -> dict[str, Any]:
+    """Build and validate an I2V/FL2V/S2V request payload.
+
+    Validates mode, model, resolution, duration, and image constraints.
+    Raises ``ValueError`` for invalid combinations.
+    """
+    if mode not in I2V_MODES:
+        raise ValueError(f"Unsupported I2V mode: {mode}")
+
+    prompt = prompt.strip()
+    if prompt and len(prompt) > 2000:
+        raise ValueError("Prompt must not exceed 2000 characters")
+
+    if mode == "i2v":
+        return _build_i2v_mode_payload(
+            model=model,
+            prompt=prompt,
+            first_frame_data_url=first_frame_data_url,
+            resolution=resolution,
+            duration=duration,
+            prompt_optimizer=prompt_optimizer,
+            fast_pretreatment=fast_pretreatment,
+            aigc_watermark=aigc_watermark,
+        )
+    elif mode == "fl2v":
+        return _build_fl2v_mode_payload(
+            prompt=prompt,
+            first_frame_data_url=first_frame_data_url,
+            last_frame_data_url=last_frame_data_url,
+            resolution=resolution,
+            duration=duration,
+            prompt_optimizer=prompt_optimizer,
+            aigc_watermark=aigc_watermark,
+        )
+    else:
+        return _build_s2v_mode_payload(
+            prompt=prompt,
+            subject_image_data_urls=subject_image_data_urls,
+            prompt_optimizer=prompt_optimizer,
+            aigc_watermark=aigc_watermark,
+        )
+
+
+def _build_i2v_mode_payload(
+    model: str,
+    prompt: str,
+    first_frame_data_url: str,
+    resolution: str,
+    duration: int,
+    prompt_optimizer: bool,
+    fast_pretreatment: bool,
+    aigc_watermark: bool,
+) -> dict[str, Any]:
+    if model not in I2V_MODELS:
+        raise ValueError(f"Unsupported I2V model: {model}")
+    if not first_frame_data_url:
+        raise ValueError("First frame image is required for I2V mode")
+
+    supported_resolutions = I2V_MODEL_RESOLUTIONS[model]
+    if resolution not in supported_resolutions:
+        raise ValueError(
+            f"Resolution {resolution} is not supported by {model} for I2V. "
+            f"Supported: {', '.join(supported_resolutions)}"
+        )
+
+    supported_durations = I2V_DURATION_MAP.get((model, resolution), ())
+    if duration not in supported_durations:
+        raise ValueError(
+            f"Duration {duration}s is not supported by {model} at {resolution} for I2V. "
+            f"Supported: {', '.join(str(d) for d in supported_durations)}"
+        )
+
+    if fast_pretreatment and model not in I2V_FAST_PRETREATMENT_MODELS:
+        raise ValueError(
+            f"fast_pretreatment is only supported by "
+            f"{', '.join(I2V_FAST_PRETREATMENT_MODELS)}"
+        )
+
+    payload: dict[str, Any] = {
+        "model": model,
+        "first_frame_image": first_frame_data_url,
+        "duration": duration,
+        "resolution": resolution,
+        "prompt_optimizer": prompt_optimizer,
+        "aigc_watermark": aigc_watermark,
+    }
+    if prompt:
+        payload["prompt"] = prompt
+    if fast_pretreatment:
+        payload["fast_pretreatment"] = True
+
+    return payload
+
+
+def _build_fl2v_mode_payload(
+    prompt: str,
+    first_frame_data_url: str,
+    last_frame_data_url: str,
+    resolution: str,
+    duration: int,
+    prompt_optimizer: bool,
+    aigc_watermark: bool,
+) -> dict[str, Any]:
+    if not first_frame_data_url:
+        raise ValueError("First frame image is required for FL2V mode")
+    if not last_frame_data_url:
+        raise ValueError("Last frame image is required for FL2V mode")
+
+    if resolution not in FL2V_RESOLUTIONS:
+        raise ValueError(
+            f"Resolution {resolution} is not supported by FL2V. "
+            f"Supported: {', '.join(FL2V_RESOLUTIONS)}"
+        )
+
+    supported_durations = FL2V_DURATION_MAP.get(resolution, ())
+    if duration not in supported_durations:
+        raise ValueError(
+            f"Duration {duration}s is not supported by FL2V at {resolution}. "
+            f"Supported: {', '.join(str(d) for d in supported_durations)}"
+        )
+
+    payload: dict[str, Any] = {
+        "model": FL2V_MODEL,
+        "first_frame_image": first_frame_data_url,
+        "last_frame_image": last_frame_data_url,
+        "duration": duration,
+        "resolution": resolution,
+        "prompt_optimizer": prompt_optimizer,
+        "aigc_watermark": aigc_watermark,
+    }
+    if prompt:
+        payload["prompt"] = prompt
+
+    return payload
+
+
+def _build_s2v_mode_payload(
+    prompt: str,
+    subject_image_data_urls: list[str],
+    prompt_optimizer: bool,
+    aigc_watermark: bool,
+) -> dict[str, Any]:
+    if not prompt:
+        raise ValueError("Prompt is required for S2V mode")
+    if not subject_image_data_urls:
+        raise ValueError("Subject reference image is required for S2V mode")
+
+    subject_reference = [
+        {
+            "type": "character",
+            "image": subject_image_data_urls,
+        }
+    ]
+
+    payload: dict[str, Any] = {
+        "model": S2V_MODEL,
+        "prompt": prompt,
+        "subject_reference": subject_reference,
+        "prompt_optimizer": prompt_optimizer,
+        "aigc_watermark": aigc_watermark,
+    }
+
+    return payload
+
+
+def submit_i2v_task(
+    api_key: str,
+    payload: dict[str, Any],
+    post: Callable[..., Any] = requests.post,
+) -> str:
+    """Submit an I2V/FL2V/S2V generation task and return the task_id."""
+    if not api_key.strip():
+        raise ValueError("MiniMax CN API key is required")
+
+    response = post(
+        url=MINIMAX_CN_VIDEO_GENERATION_URL,
+        headers={
+            "Authorization": f"Bearer {api_key.strip()}",
+            "Content-Type": "application/json",
+        },
+        json=payload,
+        timeout=60,
+    )
+    response.raise_for_status()
+
+    try:
+        raw = response.json()
+    except ValueError as exc:
+        raise MiniMaxCNAPIError("MiniMax CN returned invalid JSON") from exc
+
+    base_resp = raw.get("base_resp") or {}
+    status_code = base_resp.get("status_code")
+    if status_code != 0:
+        status_msg = base_resp.get("status_msg") or "unknown MiniMax CN error"
+        raise MiniMaxCNAPIError(f"MiniMax CN API error {status_code}: {status_msg}")
+
+    task_id = raw.get("task_id")
+    if not task_id:
+        raise MiniMaxCNAPIError("MiniMax CN did not return a task_id")
+
+    return str(task_id)

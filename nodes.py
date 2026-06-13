@@ -11,12 +11,14 @@ if __package__:
     )
     from .mediahub.minimax_cn import (
         build_i2i_payload,
+        build_i2v_payload,
         build_payload,
         build_t2v_payload,
         download_video_to_file,
         generate_minimax_cn_images,
         query_t2v_task,
         retrieve_video_download_url,
+        submit_i2v_task,
         submit_t2v_task,
     )
 else:
@@ -26,12 +28,14 @@ else:
     )
     from mediahub.minimax_cn import (
         build_i2i_payload,
+        build_i2v_payload,
         build_payload,
         build_t2v_payload,
         download_video_to_file,
         generate_minimax_cn_images,
         query_t2v_task,
         retrieve_video_download_url,
+        submit_i2v_task,
         submit_t2v_task,
     )
 
@@ -350,8 +354,8 @@ class MediaHubT2VSubmit:
         return (provider, task_id, raw_json)
 
 
-class MediaHubT2VQueryStatus:
-    """Poll a T2V task until it completes. Outputs file_id on success."""
+class MediaHubVideoQueryStatus:
+    """Poll a video generation task until it completes. Outputs file_id on success."""
 
     @classmethod
     def INPUT_TYPES(cls):
@@ -416,14 +420,14 @@ class MediaHubT2VQueryStatus:
                 from mediahub.minimax_cn import MiniMaxCNAPIError
 
                 raise MiniMaxCNAPIError(
-                    f"T2V task {task_id} failed: {last_raw}"
+                    f"Video task {task_id} failed: {last_raw}"
                 )
             time.sleep(poll_interval)
         else:
             from mediahub.minimax_cn import MiniMaxCNAPIError
 
             raise MiniMaxCNAPIError(
-                f"T2V task {task_id} timed out after {max_wait}s"
+                f"Video task {task_id} timed out after {max_wait}s"
             )
 
         file_id = last_raw.get("file_id", "")
@@ -431,7 +435,7 @@ class MediaHubT2VQueryStatus:
             from mediahub.minimax_cn import MiniMaxCNAPIError
 
             raise MiniMaxCNAPIError(
-                f"T2V task {task_id} succeeded but no file_id was returned"
+                f"Video task {task_id} succeeded but no file_id was returned"
             )
 
         video_info = json.dumps(
@@ -447,8 +451,8 @@ class MediaHubT2VQueryStatus:
         return (file_id, video_info, raw_json)
 
 
-class MediaHubT2VRetrieveVideo:
-    """Download a completed T2V video and output a standard VIDEO object.
+class MediaHubRetrieveVideo:
+    """Download a completed video and output a standard VIDEO object.
 
     Connect the ``video`` output directly to ComfyUI's built-in
     ``SaveVideo`` node for saving with video preview.
@@ -505,14 +509,157 @@ class MediaHubT2VRetrieveVideo:
             api_key=api_key, file_id=file_id
         )
 
-        output_dir = Path(tempfile.mkdtemp(prefix="mediahub_t2v_"))
-        video_path = output_dir / f"t2v_{file_id}.mp4"
+        output_dir = Path(tempfile.mkdtemp(prefix="mediahub_video_"))
+        video_path = output_dir / f"video_{file_id}.mp4"
         download_video_to_file(url=download_url, output_path=video_path)
 
         from comfy_api.latest import InputImpl
 
         video = InputImpl.VideoFromFile(str(video_path))
         return (video,)
+
+
+class MediaHubI2VSubmit:
+    """Submit an image-to-video generation task to a cloud provider.
+
+    Supports three modes:
+    - I2V: single first-frame image → video
+    - FL2V: first-frame + last-frame images → video
+    - S2V: subject reference image + prompt → video
+    """
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "provider": (["MiniMax CN"],),
+                "api_key": (
+                    "STRING",
+                    {
+                        "forceInput": True,
+                    },
+                ),
+                "mode": (["i2v", "fl2v", "s2v"],),
+                "prompt": (
+                    "STRING",
+                    {
+                        "forceInput": True,
+                    },
+                ),
+                "model": (
+                    [
+                        "MiniMax-Hailuo-2.3",
+                        "MiniMax-Hailuo-2.3-Fast",
+                        "MiniMax-Hailuo-02",
+                        "I2V-01-Director",
+                        "I2V-01-live",
+                        "I2V-01",
+                        "S2V-01",
+                    ],
+                ),
+                "resolution": (["768P", "1080P"],),
+                "duration": ([6, 10],),
+                "prompt_optimizer": ("BOOLEAN", {"default": True}),
+                "fast_pretreatment": ("BOOLEAN", {"default": False}),
+                "aigc_watermark": ("BOOLEAN", {"default": False}),
+            },
+            "optional": {
+                "first_frame_image": (
+                    "IMAGE",
+                    {
+                        "forceInput": True,
+                    },
+                ),
+                "last_frame_image": (
+                    "IMAGE",
+                    {
+                        "forceInput": True,
+                    },
+                ),
+                "subject_image": (
+                    "IMAGE",
+                    {
+                        "forceInput": True,
+                    },
+                ),
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("provider", "task_id", "raw_json")
+    FUNCTION = "submit"
+    CATEGORY = "MediaHub/Video"
+    DESCRIPTION = "Submit an image-to-video generation task (I2V, FL2V, or S2V)."
+
+    @classmethod
+    def IS_CHANGED(cls, **kwargs):
+        return float("NaN")
+
+    def submit(
+        self,
+        provider: str,
+        api_key: str,
+        mode: str,
+        prompt: str,
+        model: str,
+        resolution: str,
+        duration: int,
+        prompt_optimizer: bool,
+        fast_pretreatment: bool,
+        aigc_watermark: bool,
+        first_frame_image: torch.Tensor | None = None,
+        last_frame_image: torch.Tensor | None = None,
+        subject_image: torch.Tensor | None = None,
+    ):
+        if provider != "MiniMax CN":
+            raise ValueError(f"Unsupported provider: {provider}")
+
+        # Convert images to base64 data URLs as needed by mode
+        first_frame_data_url = ""
+        last_frame_data_url = ""
+        subject_image_data_urls: list[str] = []
+
+        if mode in ("i2v", "fl2v"):
+            if first_frame_image is None:
+                raise ValueError(
+                    "first_frame_image is required for I2V and FL2V modes"
+                )
+            data_urls = image_tensor_to_base64_data_url(first_frame_image)
+            first_frame_data_url = data_urls[0]
+
+        if mode == "fl2v":
+            if last_frame_image is None:
+                raise ValueError(
+                    "last_frame_image is required for FL2V mode"
+                )
+            data_urls = image_tensor_to_base64_data_url(last_frame_image)
+            last_frame_data_url = data_urls[0]
+
+        if mode == "s2v":
+            if subject_image is None:
+                raise ValueError(
+                    "subject_image is required for S2V mode"
+                )
+            subject_image_data_urls = image_tensor_to_base64_data_url(subject_image)
+
+        payload = build_i2v_payload(
+            mode=mode,
+            model=model,
+            prompt=prompt,
+            first_frame_data_url=first_frame_data_url,
+            last_frame_data_url=last_frame_data_url,
+            subject_image_data_urls=subject_image_data_urls,
+            resolution=resolution,
+            duration=duration,
+            prompt_optimizer=prompt_optimizer,
+            fast_pretreatment=fast_pretreatment,
+            aigc_watermark=aigc_watermark,
+        )
+        task_id = submit_i2v_task(api_key=api_key, payload=payload)
+        raw_json = json.dumps(
+            {"task_id": task_id}, ensure_ascii=False, indent=2
+        )
+        return (provider, task_id, raw_json)
 
 
 class MediaHubAPIKey:
@@ -547,8 +694,12 @@ NODE_CLASS_MAPPINGS = {
     "MediaHubTextToImage": MediaHubTextToImage,
     "MediaHubImageToImage": MediaHubImageToImage,
     "MediaHubT2VSubmit": MediaHubT2VSubmit,
-    "MediaHubT2VQueryStatus": MediaHubT2VQueryStatus,
-    "MediaHubT2VRetrieveVideo": MediaHubT2VRetrieveVideo,
+    "MediaHubVideoQueryStatus": MediaHubVideoQueryStatus,
+    "MediaHubRetrieveVideo": MediaHubRetrieveVideo,
+    # Legacy aliases for backward-compatible workflow loading
+    "MediaHubT2VQueryStatus": MediaHubVideoQueryStatus,
+    "MediaHubT2VRetrieveVideo": MediaHubRetrieveVideo,
+    "MediaHubI2VSubmit": MediaHubI2VSubmit,
     "MediaHubAPIKey": MediaHubAPIKey,
 }
 
@@ -556,7 +707,11 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MediaHubTextToImage": "MediaHub Text to Image",
     "MediaHubImageToImage": "MediaHub Image to Image",
     "MediaHubT2VSubmit": "MediaHub T2V Submit",
-    "MediaHubT2VQueryStatus": "MediaHub T2V Query Status",
-    "MediaHubT2VRetrieveVideo": "MediaHub T2V Retrieve Video",
+    "MediaHubVideoQueryStatus": "MediaHub Video Query Status",
+    "MediaHubRetrieveVideo": "MediaHub Retrieve Video",
+    # Legacy aliases
+    "MediaHubT2VQueryStatus": "MediaHub Video Query Status",
+    "MediaHubT2VRetrieveVideo": "MediaHub Retrieve Video",
+    "MediaHubI2VSubmit": "MediaHub I2V Submit",
     "MediaHubAPIKey": "MediaHub API Key",
 }

@@ -5,7 +5,7 @@ Last updated: 2026-06-13
 ## Product Status
 
 - Implemented: MiniMax CN Text-to-Image, MiniMax CN Image-to-Image,
-  MiniMax CN Text-to-Video.
+  MiniMax CN Text-to-Video, MiniMax CN Image-to-Video (I2V/FL2V/S2V).
 - Not implemented: MiniMax Global, Agnes, OpenAI Compatible, Gemini, Kling,
   secure local credential storage.
 - MiniMax CN image endpoint:
@@ -55,7 +55,8 @@ Last updated: 2026-06-13
 ### Text to Video (T2V)
 
 - Three composable nodes forming a pipeline:
-  `MediaHubT2VSubmit` → `MediaHubT2VQueryStatus` → `MediaHubT2VRetrieveVideo`.
+  `MediaHubT2VSubmit` → `MediaHubVideoQueryStatus` → `MediaHubRetrieveVideo` (renamed
+  from `MediaHubT2VQueryStatus` / `MediaHubT2VRetrieveVideo`; legacy aliases preserved).
   The `video` output connects directly to ComfyUI's built-in `SaveVideo`
   node for saving with video preview.
 - Uses MiniMax CN's async video generation API:
@@ -65,11 +66,11 @@ Last updated: 2026-06-13
   - Download: `GET /v1/files/retrieve?file_id=...` returns `download_url`.
 - `MediaHubT2VSubmit`: validates and submits the generation request. Outputs
   `task_id` and `raw_json`.
-- `MediaHubT2VQueryStatus`: the "status indicator". Polls until the task
+- `MediaHubVideoQueryStatus`: the "status indicator". Polls until the task
   succeeds or fails, then outputs `file_id`, `video_info`, and `raw_json`.
   This node acts as the trigger — downstream nodes only execute once the
   video is ready.
-- `MediaHubT2VRetrieveVideo`: downloads the MP4 by `file_id`, wraps it as a
+- `MediaHubRetrieveVideo`: downloads the MP4 by `file_id`, wraps it as a
   standard `VIDEO` object via `InputImpl.VideoFromFile`. Output connects
   directly to ComfyUI's built-in `SaveVideo` (which provides video preview).
 - All three nodes share the `api_key` input from a single `MediaHubAPIKey`
@@ -89,6 +90,61 @@ Last updated: 2026-06-13
 - Dynamic widgets on `MediaHubT2VSubmit`: `resolution` and `duration` combo
   values update based on model selection; `fast_pretreatment` is visible only
   for Hailuo models.
+
+### Image to Video (I2V)
+
+- A single `MediaHub I2V Submit` node with three modes: `i2v`, `fl2v`, `s2v`.
+- Reuses the video pipeline: `MediaHubI2VSubmit` → `MediaHubVideoQueryStatus` →
+  `MediaHubRetrieveVideo` → `SaveVideo`.
+- The `provider` and `task_id` outputs connect to the existing
+  `MediaHubVideoQueryStatus` and `MediaHubRetrieveVideo` nodes.
+- Image inputs are per-mode and all optional:
+  - `first_frame_image`: used by i2v and fl2v modes.
+  - `last_frame_image`: used by fl2v mode only.
+  - `subject_image`: used by s2v mode only.
+  - Python validation raises if a required image for the selected mode is `None`.
+
+#### I2V mode (Image-to-Video)
+
+- `first_frame_image`: optional `IMAGE` input (required for i2v mode), converted
+  to JPEG base64 data URL.
+- `prompt`: optional text (max 2000 chars), supports camera control instructions.
+- Models: `MiniMax-Hailuo-2.3`, `MiniMax-Hailuo-2.3-Fast`, `MiniMax-Hailuo-02`,
+  `I2V-01-Director`, `I2V-01-live`, `I2V-01`.
+- Resolution/duration constraints are model-dependent:
+  - Hailuo-2.3/2.3-Fast: 768P (6s or 10s), 1080P (6s only).
+  - Hailuo-02: 512P (6s or 10s), 768P (6s or 10s), 1080P (6s only).
+  - I2V-01-Director/01-live/01: 720P (6s only).
+- `fast_pretreatment` is available for Hailuo-2.3, Hailuo-2.3-Fast, and
+  Hailuo-02.
+
+#### FL2V mode (First-Last Frame)
+
+- `first_frame_image` + `last_frame_image`: both optional `IMAGE` inputs (required for fl2v mode).
+- `prompt`: optional text.
+- Model is locked to `MiniMax-Hailuo-02`.
+- Resolution: 768P (6s or 10s), 1080P (6s only). 512P is not supported for FL2V.
+- Video dimensions follow the first frame image. Last frame is cropped to match.
+
+#### S2V mode (Subject Reference)
+
+- `subject_image`: optional `IMAGE` input (required for s2v mode, batch images become multiple refs).
+  Does NOT need `first_frame_image`.
+- `prompt`: required text (max 2000 chars).
+- Model is locked to `S2V-01`.
+- No resolution/duration/fast_pretreatment parameters.
+- Subject reference uses `{"type": "character", "image": [data_urls]}` format
+  (note: `image` array, not `image_file` string like I2I).
+
+#### Frontend behavior
+
+- `mode` changes update: model combo, resolution combo, duration combo,
+  `fast_pretreatment` visibility, and image input visibility.
+- In I2V mode: model/resolution/duration are dynamically constrained.
+- In FL2V mode: model widget is hidden (locked to Hailuo-02).
+- In S2V mode: model, resolution, duration, and fast_pretreatment are all hidden.
+- All hidden widgets use `computeSize` + non-drawing hidden type to preserve
+  serialization.
 
 ## Verification Status
 
@@ -155,8 +211,8 @@ Verified after T2V pipeline implementation (2026-06-13):
   retrieval endpoints are documented. All model/resolution/duration constraints
   are validated.
 - T2V is decomposed into three composable nodes: `MediaHubT2VSubmit`,
-  `MediaHubT2VQueryStatus` (status indicator / trigger), and
-  `MediaHubT2VRetrieveVideo`.
+  `MediaHubVideoQueryStatus` (status indicator / trigger), and
+  `MediaHubRetrieveVideo`.
 - `98` pytest tests passed (up from 49).
 - JavaScript syntax, Python compilation, and all six workflow JSON checks
   passed.
@@ -170,8 +226,41 @@ Verified after T2V pipeline implementation (2026-06-13):
   mocked HTTP.
 - T2V smoke fixture (three-node pipeline) and UI workflow were validated.
 
+Verified after I2V pipeline implementation (2026-06-13):
+
+- MiniMax CN I2V, FL2V, and S2V API documentation was researched. All three
+  modes use the same `POST /v1/video_generation` endpoint and the same async
+  query/retrieve flow as T2V.
+- `134` pytest tests passed (up from 98). I2V tests cover all three modes,
+  model/resolution/duration constraints, fast_pretreatment, validation errors,
+  and the submit_i2v_task HTTP interaction.
+- JavaScript syntax, Python compilation, and all workflow JSON checks passed.
+- ComfyUI backend was restarted and loaded `MediaHubI2VSubmit`.
+- `scripts/smoke_comfyui.py` validates T2I, I2I, T2V, and I2V workflows and
+  all four reached only the expected empty-key error:
+
+  ```text
+  ValueError: MiniMax CN API key is required
+  ```
+
+  The I2V error at `nodes.py:623` confirms the I2V execution path was exercised.
+- `examples/minimax_cn_i2v_preview.json` UI workflow created with
+  LoadImage → I2V Submit → VideoQueryStatus → RetrieveVideo → SaveVideo pipeline.
+  Default mode is `i2v` with `MiniMax-Hailuo-2.3` at 768P/6s. Only
+  `first_frame_image` is connected; `last_frame_image` and `subject_image` are
+  optional and mode-dependent.
+- `MediaHubT2VQueryStatus` renamed to `MediaHubVideoQueryStatus`;
+  `MediaHubT2VRetrieveVideo` renamed to `MediaHubRetrieveVideo`. Legacy aliases
+  preserved in `NODE_CLASS_MAPPINGS` and `NODE_DISPLAY_NAME_MAPPINGS` for
+  backward-compatible workflow loading.
+- T2V and I2V API fixtures now include `SaveVideo` output nodes (required by
+  ComfyUI 0.24.0's `prompt_no_outputs` validation).
+- The I2V node outputs `("provider", "task_id", "raw_json")` matching the T2V
+  Submit contract, so it reuses `MediaHubVideoQueryStatus` and
+  `MediaHubRetrieveVideo` without modification.
+
 The remaining unverified boundary is a paid MiniMax CN request using a real API
-key for T2I, I2I, and T2V.
+key for T2I, I2I, T2V, and I2V.
 
 ## Random Generation Cache Behavior
 
@@ -210,11 +299,11 @@ affect Manager metadata refresh, not MediaHub node loading.
 
 ## Handoff Checklist
 
-The MiniMax CN T2V task is complete. The next bounded task depends on the
+The MiniMax CN I2V task is complete. The next bounded task depends on the
 user's direction. Possible next tasks:
 
-1. Paid live verification of T2I, I2I, and T2V with a real API key.
+1. Paid live verification of T2I, I2I, T2V, and I2V with a real API key.
 2. MiniMax Global provider (separate endpoint, keys, and possible field
    differences).
 3. Secure local credential storage.
-4. I2V (Image-to-Video) or other video generation variants.
+4. User-importable UI workflow examples for I2V (i2v, fl2v, s2v modes).

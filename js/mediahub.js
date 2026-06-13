@@ -21,6 +21,37 @@ const T2V_DURATIONS = {
 };
 const T2V_FAST_PRETREATMENT_MODELS = ["MiniMax-Hailuo-2.3", "MiniMax-Hailuo-02"];
 
+// I2V mode constants
+const I2V_MODELS = [
+    "MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast", "MiniMax-Hailuo-02",
+    "I2V-01-Director", "I2V-01-live", "I2V-01",
+];
+const I2V_MODEL_RESOLUTIONS = {
+    "MiniMax-Hailuo-2.3": ["768P", "1080P"],
+    "MiniMax-Hailuo-2.3-Fast": ["768P", "1080P"],
+    "MiniMax-Hailuo-02": ["512P", "768P", "1080P"],
+    "I2V-01-Director": ["720P"],
+    "I2V-01-live": ["720P"],
+    "I2V-01": ["720P"],
+};
+const I2V_DURATIONS = {
+    "MiniMax-Hailuo-2.3|768P": [6, 10],
+    "MiniMax-Hailuo-2.3|1080P": [6],
+    "MiniMax-Hailuo-2.3-Fast|768P": [6, 10],
+    "MiniMax-Hailuo-2.3-Fast|1080P": [6],
+    "MiniMax-Hailuo-02|512P": [6, 10],
+    "MiniMax-Hailuo-02|768P": [6, 10],
+    "MiniMax-Hailuo-02|1080P": [6],
+    "I2V-01-Director|720P": [6],
+    "I2V-01-live|720P": [6],
+    "I2V-01|720P": [6],
+};
+const I2V_FAST_PRETREATMENT_MODELS = [
+    "MiniMax-Hailuo-2.3", "MiniMax-Hailuo-2.3-Fast", "MiniMax-Hailuo-02",
+];
+const FL2V_RESOLUTIONS = ["768P", "1080P"];
+const FL2V_DURATIONS = { "768P": [6, 10], "1080P": [6] };
+
 function findWidget(node, name) {
     return node.widgets?.find((widget) => widget.name === name);
 }
@@ -67,6 +98,13 @@ function scheduleT2VWidgetUpdate(node) {
     requestAnimationFrame(() => {
         updateT2VWidgets(node);
         requestAnimationFrame(() => updateT2VWidgets(node));
+    });
+}
+
+function scheduleI2VWidgetUpdate(node) {
+    requestAnimationFrame(() => {
+        updateI2VWidgets(node);
+        requestAnimationFrame(() => updateI2VWidgets(node));
     });
 }
 
@@ -142,6 +180,86 @@ function updateT2VWidgets(node) {
     const supportsFast = T2V_FAST_PRETREATMENT_MODELS.includes(model);
     setWidgetVisible(node, "fast_pretreatment", supportsFast);
     if (!supportsFast) {
+        const fastWidget = findWidget(node, "fast_pretreatment");
+        if (fastWidget) fastWidget.value = false;
+    }
+
+    refreshNodeSize(node);
+}
+
+function updateI2VWidgets(node) {
+    const provider = findWidget(node, "provider")?.value;
+    if (provider !== "MiniMax CN") return;
+
+    const mode = findWidget(node, "mode")?.value;
+    if (!mode) return;
+
+    if (mode === "i2v") {
+        const modelWidget = findWidget(node, "model");
+        setComboValues(modelWidget, I2V_MODELS);
+        const model = modelWidget?.value;
+
+        const resolutions = I2V_MODEL_RESOLUTIONS[model] || ["768P"];
+        const resolutionWidget = findWidget(node, "resolution");
+        setComboValues(resolutionWidget, resolutions);
+
+        const resolution = resolutionWidget?.value;
+        const durations = I2V_DURATIONS[`${model}|${resolution}`] || [6];
+        const durationWidget = findWidget(node, "duration");
+        setComboValues(durationWidget, durations);
+        if (durationWidget && !durations.includes(durationWidget.value)) {
+            durationWidget.value = durations[durations.length - 1];
+        }
+
+        const supportsFast = I2V_FAST_PRETREATMENT_MODELS.includes(model);
+        setWidgetVisible(node, "fast_pretreatment", supportsFast);
+        if (!supportsFast) {
+            const fastWidget = findWidget(node, "fast_pretreatment");
+            if (fastWidget) fastWidget.value = false;
+        }
+
+        setWidgetVisible(node, "resolution", true);
+        setWidgetVisible(node, "duration", true);
+        setWidgetVisible(node, "model", true);
+        setWidgetVisible(node, "first_frame_image", true);
+        setWidgetVisible(node, "last_frame_image", false);
+        setWidgetVisible(node, "subject_image", false);
+    } else if (mode === "fl2v") {
+        const modelWidget = findWidget(node, "model");
+        setComboValues(modelWidget, ["MiniMax-Hailuo-02"]);
+        setWidgetVisible(node, "model", false);
+
+        const resolutionWidget = findWidget(node, "resolution");
+        setComboValues(resolutionWidget, FL2V_RESOLUTIONS);
+
+        const resolution = resolutionWidget?.value;
+        const durations = FL2V_DURATIONS[resolution] || [6];
+        const durationWidget = findWidget(node, "duration");
+        setComboValues(durationWidget, durations);
+        if (durationWidget && !durations.includes(durationWidget.value)) {
+            durationWidget.value = durations[durations.length - 1];
+        }
+
+        setWidgetVisible(node, "resolution", true);
+        setWidgetVisible(node, "duration", true);
+        setWidgetVisible(node, "first_frame_image", true);
+        setWidgetVisible(node, "last_frame_image", true);
+        setWidgetVisible(node, "fast_pretreatment", false);
+        setWidgetVisible(node, "subject_image", false);
+
+        const fastWidget = findWidget(node, "fast_pretreatment");
+        if (fastWidget) fastWidget.value = false;
+    } else if (mode === "s2v") {
+        const modelWidget = findWidget(node, "model");
+        setComboValues(modelWidget, ["S2V-01"]);
+        setWidgetVisible(node, "model", false);
+        setWidgetVisible(node, "resolution", false);
+        setWidgetVisible(node, "duration", false);
+        setWidgetVisible(node, "fast_pretreatment", false);
+        setWidgetVisible(node, "first_frame_image", false);
+        setWidgetVisible(node, "last_frame_image", false);
+        setWidgetVisible(node, "subject_image", true);
+
         const fastWidget = findWidget(node, "fast_pretreatment");
         if (fastWidget) fastWidget.value = false;
     }
@@ -241,6 +359,19 @@ app.registerExtension({
                 scheduleT2VWidgetUpdate(this);
             };
             scheduleT2VWidgetUpdate(node);
+        }
+
+        if (node.comfyClass === "MediaHubI2VSubmit") {
+            wrapWidgetCallback(node, "provider", updateI2VWidgets);
+            wrapWidgetCallback(node, "mode", updateI2VWidgets);
+            wrapWidgetCallback(node, "model", updateI2VWidgets);
+            wrapWidgetCallback(node, "resolution", updateI2VWidgets);
+            const originalOnConfigure = node.onConfigure;
+            node.onConfigure = function () {
+                originalOnConfigure?.apply(this, arguments);
+                scheduleI2VWidgetUpdate(this);
+            };
+            scheduleI2VWidgetUpdate(node);
         }
 
         if (node.comfyClass === "MediaHubAPIKey") {

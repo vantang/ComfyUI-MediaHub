@@ -9,6 +9,7 @@ import pytest
 from mediahub.minimax_cn import (
     MiniMaxCNAPIError,
     build_i2i_payload,
+    build_i2v_payload,
     build_payload,
     build_t2v_payload,
     download_video_to_file,
@@ -16,6 +17,7 @@ from mediahub.minimax_cn import (
     generate_minimax_cn_video,
     query_t2v_task,
     retrieve_video_download_url,
+    submit_i2v_task,
     submit_t2v_task,
 )
 
@@ -706,3 +708,488 @@ def test_generate_minimax_cn_video_raises_on_timeout():
             post=post,
             get=get,
         )
+
+
+# --- I2V (Image-to-Video) ---
+
+FAKE_I2V_IMAGE = "data:image/jpeg;base64,/9j/4AAQSkgAAAA"
+
+
+def test_build_i2v_payload_i2v_mode_hailuo_23_defaults():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="A cat walking",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=True,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload == {
+        "model": "MiniMax-Hailuo-2.3",
+        "first_frame_image": FAKE_I2V_IMAGE,
+        "duration": 6,
+        "resolution": "768P",
+        "prompt_optimizer": True,
+        "aigc_watermark": False,
+        "prompt": "A cat walking",
+    }
+    assert "fast_pretreatment" not in payload
+
+
+def test_build_i2v_payload_i2v_mode_1080p():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="1080P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["resolution"] == "1080P"
+
+
+def test_build_i2v_payload_i2v_mode_10s():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=10,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["duration"] == 10
+
+
+def test_build_i2v_payload_i2v_mode_fast_pretreatment():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=True,
+        aigc_watermark=False,
+    )
+
+    assert payload["fast_pretreatment"] is True
+
+
+def test_build_i2v_payload_i2v_mode_no_prompt():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert "prompt" not in payload
+
+
+def test_build_i2v_payload_i2v_mode_i2v_01_director():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="I2V-01-Director",
+        prompt="[Pan right] A sunset",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="720P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["model"] == "I2V-01-Director"
+    assert payload["resolution"] == "720P"
+
+
+def test_build_i2v_payload_i2v_mode_hailuo_02_512p():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-02",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="512P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["resolution"] == "512P"
+
+
+def test_build_i2v_payload_i2v_mode_aigc_watermark():
+    payload = build_i2v_payload(
+        mode="i2v",
+        model="MiniMax-Hailuo-2.3",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=True,
+    )
+
+    assert payload["aigc_watermark"] is True
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"mode": "unknown"}, "Unsupported I2V mode"),
+        ({"model": "unknown"}, "Unsupported I2V model"),
+        ({"first_frame_data_url": ""}, "First frame image is required"),
+        (
+            {"model": "I2V-01", "resolution": "768P"},
+            "Resolution 768P is not supported",
+        ),
+        (
+            {"model": "MiniMax-Hailuo-2.3", "resolution": "720P"},
+            "Resolution 720P is not supported",
+        ),
+        (
+            {"model": "MiniMax-Hailuo-2.3", "resolution": "1080P", "duration": 10},
+            "Duration 10s is not supported",
+        ),
+        (
+            {"model": "I2V-01", "resolution": "720P", "duration": 10},
+            "Duration 10s is not supported",
+        ),
+        (
+            {
+                "model": "I2V-01-Director",
+                "resolution": "720P",
+                "fast_pretreatment": True,
+            },
+            "fast_pretreatment is only supported",
+        ),
+        (
+            {"prompt": "x" * 2001},
+            "must not exceed 2000",
+        ),
+    ],
+)
+def test_build_i2v_payload_i2v_validates_inputs(overrides, message):
+    values = {
+        "mode": "i2v",
+        "model": "MiniMax-Hailuo-2.3",
+        "prompt": "test",
+        "first_frame_data_url": FAKE_I2V_IMAGE,
+        "last_frame_data_url": "",
+        "subject_image_data_urls": [],
+        "resolution": "768P",
+        "duration": 6,
+        "prompt_optimizer": False,
+        "fast_pretreatment": False,
+        "aigc_watermark": False,
+    }
+    values.update(overrides)
+
+    with pytest.raises(ValueError, match=message):
+        build_i2v_payload(**values)
+
+
+# --- FL2V ---
+
+
+def test_build_i2v_payload_fl2v_mode_defaults():
+    payload = build_i2v_payload(
+        mode="fl2v",
+        model="MiniMax-Hailuo-02",
+        prompt="A girl grows up",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="data:image/jpeg;base64,/9j/4AAQlast",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=True,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload == {
+        "model": "MiniMax-Hailuo-02",
+        "first_frame_image": FAKE_I2V_IMAGE,
+        "last_frame_image": "data:image/jpeg;base64,/9j/4AAQlast",
+        "duration": 6,
+        "resolution": "768P",
+        "prompt_optimizer": True,
+        "aigc_watermark": False,
+        "prompt": "A girl grows up",
+    }
+
+
+def test_build_i2v_payload_fl2v_mode_1080p_6s():
+    payload = build_i2v_payload(
+        mode="fl2v",
+        model="MiniMax-Hailuo-02",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="data:image/jpeg;base64,/9j/4AAQlast",
+        subject_image_data_urls=[],
+        resolution="1080P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["resolution"] == "1080P"
+
+
+def test_build_i2v_payload_fl2v_mode_768p_10s():
+    payload = build_i2v_payload(
+        mode="fl2v",
+        model="MiniMax-Hailuo-02",
+        prompt="test",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="data:image/jpeg;base64,/9j/4AAQlast",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=10,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["duration"] == 10
+
+
+def test_build_i2v_payload_fl2v_mode_no_prompt():
+    payload = build_i2v_payload(
+        mode="fl2v",
+        model="MiniMax-Hailuo-02",
+        prompt="",
+        first_frame_data_url=FAKE_I2V_IMAGE,
+        last_frame_data_url="data:image/jpeg;base64,/9j/4AAQlast",
+        subject_image_data_urls=[],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert "prompt" not in payload
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"first_frame_data_url": ""}, "First frame image is required"),
+        ({"last_frame_data_url": ""}, "Last frame image is required"),
+        ({"resolution": "512P"}, "Resolution 512P is not supported"),
+        ({"resolution": "720P"}, "Resolution 720P is not supported"),
+        ({"resolution": "1080P", "duration": 10}, "Duration 10s is not supported"),
+    ],
+)
+def test_build_i2v_payload_fl2v_validates_inputs(overrides, message):
+    values = {
+        "mode": "fl2v",
+        "model": "MiniMax-Hailuo-02",
+        "prompt": "test",
+        "first_frame_data_url": FAKE_I2V_IMAGE,
+        "last_frame_data_url": "data:image/jpeg;base64,/9j/4AAQlast",
+        "subject_image_data_urls": [],
+        "resolution": "768P",
+        "duration": 6,
+        "prompt_optimizer": False,
+        "fast_pretreatment": False,
+        "aigc_watermark": False,
+    }
+    values.update(overrides)
+
+    with pytest.raises(ValueError, match=message):
+        build_i2v_payload(**values)
+
+
+# --- S2V ---
+
+
+def test_build_i2v_payload_s2v_mode_defaults():
+    payload = build_i2v_payload(
+        mode="s2v",
+        model="S2V-01",
+        prompt="A girl runs toward the camera",
+        first_frame_data_url="",
+        last_frame_data_url="",
+        subject_image_data_urls=[FAKE_I2V_IMAGE],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=True,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload == {
+        "model": "S2V-01",
+        "prompt": "A girl runs toward the camera",
+        "subject_reference": [
+            {
+                "type": "character",
+                "image": [FAKE_I2V_IMAGE],
+            }
+        ],
+        "prompt_optimizer": True,
+        "aigc_watermark": False,
+    }
+    assert "first_frame_image" not in payload
+    assert "duration" not in payload
+    assert "resolution" not in payload
+
+
+def test_build_i2v_payload_s2v_mode_multiple_images():
+    img1 = "data:image/jpeg;base64,/9j/4AAQimg1"
+    img2 = "data:image/jpeg;base64,/9j/4AAQimg2"
+
+    payload = build_i2v_payload(
+        mode="s2v",
+        model="S2V-01",
+        prompt="test subject",
+        first_frame_data_url="",
+        last_frame_data_url="",
+        subject_image_data_urls=[img1, img2],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=False,
+    )
+
+    assert payload["subject_reference"][0]["image"] == [img1, img2]
+
+
+def test_build_i2v_payload_s2v_mode_aigc_watermark():
+    payload = build_i2v_payload(
+        mode="s2v",
+        model="S2V-01",
+        prompt="test",
+        first_frame_data_url="",
+        last_frame_data_url="",
+        subject_image_data_urls=[FAKE_I2V_IMAGE],
+        resolution="768P",
+        duration=6,
+        prompt_optimizer=False,
+        fast_pretreatment=False,
+        aigc_watermark=True,
+    )
+
+    assert payload["aigc_watermark"] is True
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"prompt": ""}, "Prompt is required"),
+        ({"subject_image_data_urls": []}, "Subject reference image is required"),
+        ({"prompt": "x" * 2001}, "must not exceed 2000"),
+    ],
+)
+def test_build_i2v_payload_s2v_validates_inputs(overrides, message):
+    values = {
+        "mode": "s2v",
+        "model": "S2V-01",
+        "prompt": "test",
+        "first_frame_data_url": "",
+        "last_frame_data_url": "",
+        "subject_image_data_urls": [FAKE_I2V_IMAGE],
+        "resolution": "768P",
+        "duration": 6,
+        "prompt_optimizer": False,
+        "fast_pretreatment": False,
+        "aigc_watermark": False,
+    }
+    values.update(overrides)
+
+    with pytest.raises(ValueError, match=message):
+        build_i2v_payload(**values)
+
+
+# --- submit_i2v_task ---
+
+
+def test_submit_i2v_task_returns_task_id():
+    calls = {}
+
+    def post(url, headers, json, timeout):
+        calls.update(url=url, headers=headers, json=json, timeout=timeout)
+        return FakeResponse(
+            {
+                "task_id": "i2v-12345",
+                "base_resp": {"status_code": 0, "status_msg": "success"},
+            }
+        )
+
+    task_id = submit_i2v_task(
+        api_key="secret",
+        payload={"model": "MiniMax-Hailuo-2.3", "first_frame_image": FAKE_I2V_IMAGE},
+        post=post,
+    )
+
+    assert task_id == "i2v-12345"
+    assert calls["url"] == "https://api.minimaxi.com/v1/video_generation"
+    assert calls["headers"]["Authorization"] == "Bearer secret"
+    assert calls["timeout"] == 60
+
+
+def test_submit_i2v_task_raises_on_empty_key():
+    with pytest.raises(ValueError, match="API key is required"):
+        submit_i2v_task(api_key="", payload={}, post=lambda **kw: FakeResponse({}))
+
+
+def test_submit_i2v_task_raises_on_api_error():
+    def post(**kwargs):
+        return FakeResponse(
+            {
+                "base_resp": {"status_code": 2013, "status_msg": "invalid params"},
+            }
+        )
+
+    with pytest.raises(MiniMaxCNAPIError, match="invalid params"):
+        submit_i2v_task(api_key="secret", payload={}, post=post)
+
+
+def test_submit_i2v_task_raises_on_missing_task_id():
+    def post(**kwargs):
+        return FakeResponse(
+            {"base_resp": {"status_code": 0, "status_msg": "success"}}
+        )
+
+    with pytest.raises(MiniMaxCNAPIError, match="did not return a task_id"):
+        submit_i2v_task(api_key="secret", payload={}, post=post)
