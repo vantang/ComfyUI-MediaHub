@@ -7,6 +7,10 @@ Last updated: 2026-06-13
 - Published: Comfy Registry node `mediahub-cloud` is active and version `0.1.0`
   was accepted on 2026-06-13. The version API initially reported
   `NodeVersionStatusPending` while Registry processing completed.
+- GitHub Release `v0.1.0` is published and points to the Registry source commit
+  `d9c1e3841097575ffc2ae159790c52625ef79ce9`.
+- ComfyUI-Manager registration PR
+  `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` is open.
 - Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
   Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
   T2V/I2V/multi-image/keyframes; Seed Volcengine Seedream T2I/I2I, Seedance

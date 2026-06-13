@@ -18,6 +18,8 @@ provider API keys.
 | Immutable Registry node ID | `mediahub-cloud` |
 | Current version | `0.1.0` |
 | Registry status | Node active; `0.1.0` accepted and initially pending Registry processing |
+| GitHub Release | `https://github.com/vantang/ComfyUI-MediaHub/releases/tag/v0.1.0` |
+| ComfyUI-Manager PR | `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` |
 | License | MIT |
 | Python requirement | `>=3.10` |
 | Documentation URL | `https://github.com/vantang/ComfyUI-MediaHub#readme` |
