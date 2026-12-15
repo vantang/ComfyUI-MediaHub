@@ -1,6 +1,22 @@
 # Current State
 
-Last updated: 2026-06-13
+Last updated: 2026-12-16
+
+## Fliq verification (2026-12-16)
+
+- [Fliq](providers/fliq/README.md) adds five config nodes for text and
+  image inputs to images, and text, frames and reference inputs to videos.
+  The model menus include 12 image and 14 video choices including draft.
+- Python 3.12, `python -m pytest -q` passed 297 tests including 76 Fliq tests.
+  Python compilation, `node --check js/mediahub.js`, and JSON validation passed.
+- ComfyUI 0.24.0 in CPU mode loaded the plugin. With its bundled example.png
+  also linked as 1.jpg for the existing fixtures, a fresh backend accepted
+  all 23 workflows through `python scripts/smoke_comfyui.py --base-url http://127.0.0.1:8189`.
+- Chrome imported all five Fliq examples. The serialized widget values matched
+  the API fixtures and submissions reached the expected empty-key validation.
+  Model switching was exercised on all five config nodes.
+- Remaining verification requires authorized Fliq credits. Check local data
+  URLs and hosted references, output downloads and billing in a live run.
 
 ## Product Status
 

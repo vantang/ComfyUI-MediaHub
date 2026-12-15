@@ -471,9 +471,57 @@ function addAPIKeyVisibilityToggle(node) {
     node.setSize([Math.max(node.size[0], 300), 72]);
 }
 
+const fliqOptions = new Map();
+
+function updateFliqWidgets(node) {
+    const models = fliqOptions.get(node.comfyClass);
+    const model = findWidget(node, "model")?.value;
+    const choices = models?.[model];
+    if (!choices) return;
+    const isSeedance = model.startsWith("dreamina-");
+    const isWan = model.startsWith("happywan");
+    const isKling = model.startsWith("kling-");
+    const task = isWan ? findWidget(node, "task")?.value : null;
+    for (const name of new Set(Object.values(models).flatMap(Object.keys))) {
+        let values = choices[name];
+        if (name === "ratio" && ["edit", "extend"].includes(task)) values = ["adaptive"];
+        if (name === "duration" && task === "edit") values = [-1];
+        if (values) setComboValues(findWidget(node, name), values);
+        setWidgetVisible(node, name, Boolean(values));
+    }
+    setWidgetVisible(node, "custom_size", choices.size && findWidget(node, "size")?.value === "custom");
+    setWidgetVisible(node, "n", !model.includes("seedream"));
+    setWidgetVisible(node, "generate_audio", isSeedance || isWan || model.startsWith("veo-"));
+    setWidgetVisible(node, "negative_prompt", model.startsWith("veo-"));
+    setWidgetVisible(node, "callback_url", isSeedance);
+    // 切换模型后保留已填的地址，方便用户清空不兼容的素材。
+    const showReference = (name, enabled) => {
+        setWidgetVisible(node, name, enabled || Boolean(findWidget(node, name)?.value));
+    };
+    showReference("last_frame_url", findWidget(node, "mode")?.value === "first_last_frame");
+    showReference("video_urls", isSeedance || isWan || isKling);
+    showReference("audio_urls", isSeedance || isWan);
+    refreshNodeSize(node);
+}
+
 app.registerExtension({
     name: "ComfyUI.MediaHub",
+    beforeRegisterNodeDef(nodeType, nodeData) {
+        const options = nodeData.input?.required?.model?.[1]?.fliq_options;
+        if (options) fliqOptions.set(nodeData.name, options);
+    },
     async nodeCreated(node) {
+        if (fliqOptions.has(node.comfyClass)) {
+            for (const name of ["model", "mode", "size", "task"]) {
+                wrapWidgetCallback(node, name, updateFliqWidgets);
+            }
+            const original = node.onConfigure;
+            node.onConfigure = function () {
+                original?.apply(this, arguments);
+                requestAnimationFrame(() => updateFliqWidgets(this));
+            };
+            requestAnimationFrame(() => updateFliqWidgets(node));
+        }
         if (node.comfyClass === "MiniMaxCNT2IConfig") {
             wrapWidgetCallback(node, "model", updateMiniMaxCNWidgets);
             wrapWidgetCallback(node, "size_mode", updateMiniMaxCNWidgets);

@@ -22,6 +22,7 @@ ComfyUI，并通过清晰、可组合的节点提供给用户。
 | MiniMax CN | T2I、I2I | T2V、I2V、首尾帧、主体参考 |
 | Agnes | Image 2.1 T2I、I2I | Video 2.0 T2V、I2V、多图、关键帧 |
 | Seed Volcengine | Seedream T2I、I2I | Seedance T2V、I2V、首尾帧 |
+| [Fliq](docs/providers/fliq/README.md) | Seedream 文生图和图生图，Nano Banana 和 GPT Image 文生图 | Seedance、HappyWan、Gemini Omni、Kling 和 Veo 文生视频，部分型号支持图片与参考素材输入 |
 | 阿里云百炼 CN | Wan 图片生成/编辑 | Wan T2V/I2V、HappyHorse T2V/I2V |
 
 实际可用模型、区域、价格、账号权限和参数由 Provider 决定。首发最终能力以发布
@@ -54,6 +55,16 @@ git clone https://github.com/vantang/ComfyUI-MediaHub.git
 
 重启 ComfyUI 后，从 `MediaHub` 分类添加节点。可导入工作流位于
 [`examples/`](examples/)。
+
+## 使用 Fliq
+
+导入[文生图](examples/fliq_t2i_preview.json)、[图生图](examples/fliq_i2i_preview.json)、
+[文生视频](examples/fliq_t2v_preview.json)、[图生视频](examples/fliq_i2v_preview.json)
+或[参考素材生成视频](examples/fliq_r2v_preview.json)示例。按 [Fliq 文档](https://letsfliq.com/docs)
+创建自己的密钥，在 `MediaHub API Key` 节点填写密钥，在 `MediaHub/Provider/Fliq` 下选择模型。
+示例中的密钥为空，使用有余额的密钥运行时会[按量计费](https://letsfliq.com/models)。
+使用本地图片时，请在 Load Image 节点选择文件。使用图片网址时，请断开 Load Image
+连接，在 Fliq 配置节点填写网址。
 
 ## API Key 风险
 

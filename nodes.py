@@ -373,6 +373,131 @@ class HappyHorseBailianCNI2VConfig:
         return _request("HappyHorse Bailian CN", "video.submit", payload)
 
 
+def _fliq_choices(operation, **kwargs):
+    models = registry.call("Fliq", operation, **kwargs)
+    fields = {"prompt": PROMPT_INPUT, "model": (list(models), {"fliq_options": models})}
+    for choices in models.values():
+        for name, values in choices.items():
+            if name not in fields:
+                fields[name] = ([],)
+            fields[name][0].extend(value for value in values if value not in fields[name][0])
+    return fields
+
+
+def _fliq_image_inputs(edit):
+    fields = _fliq_choices("image.options", edit=edit)
+    fields["custom_size"] = ("STRING", {"default": "2816x1584"})
+    if not edit:
+        fields["n"] = ("INT", {"default": 1, "min": 1, "max": 10})
+    return {"required": fields}
+
+
+def _fliq_images(image, image_urls):
+    images = image_tensor_to_base64_data_url(image) if image is not None else []
+    return images + registry.call("Fliq", "media.urls", text=image_urls)
+
+
+class FliqT2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return _fliq_image_inputs(False)
+
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Fliq/Image"
+
+    def build(self, **kwargs):
+        payload = registry.call("Fliq", "image.t2i.build", **kwargs)
+        return _request("Fliq", "image.generate", payload)
+
+
+class FliqI2IConfig:
+    @classmethod
+    def INPUT_TYPES(cls):
+        fields = _fliq_image_inputs(True)
+        fields["optional"] = {"image": IMAGE_INPUT, "image_urls": ("STRING", {"default": "", "multiline": True})}
+        return fields
+
+    RETURN_TYPES = ("MEDIAHUB_IMAGE_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Fliq/Image"
+
+    def build(self, image=None, image_urls="", **kwargs):
+        images = _fliq_images(image, image_urls)
+        payload = registry.call("Fliq", "image.i2i.build", images=images, **kwargs)
+        return _request("Fliq", "image.generate", payload)
+
+
+def _fliq_video_inputs(kind):
+    fields = _fliq_choices("video.options", kind=kind)
+    fields["duration"] = (fields["duration"][0], {"default": 5})
+    fields["generate_audio"] = ("BOOLEAN", {"default": True})
+    optional = {
+        "negative_prompt": ("STRING", {"default": ""}),
+        "callback_url": ("STRING", {"default": ""}),
+    }
+    if kind == "i2v":
+        optional.update(first_frame_image=IMAGE_INPUT, last_frame_image=IMAGE_INPUT,
+                        first_frame_url=("STRING", {"default": ""}),
+                        last_frame_url=("STRING", {"default": ""}))
+    if kind == "r2v":
+        optional["image"] = IMAGE_INPUT
+        for field in ("image_urls", "video_urls", "audio_urls"):
+            optional[field] = ("STRING", {"default": "", "multiline": True})
+    return {"required": fields, "optional": optional}
+
+
+class FliqT2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return _fliq_video_inputs("t2v")
+
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Fliq/Video"
+
+    def build(self, **kwargs):
+        payload = registry.call("Fliq", "video.t2v.build", **kwargs)
+        return _request("Fliq", "video.submit", payload)
+
+
+class FliqI2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return _fliq_video_inputs("i2v")
+
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Fliq/Video"
+
+    def build(self, first_frame_image=None, last_frame_image=None,
+              first_frame_url="", last_frame_url="", **kwargs):
+        first = _fliq_images(first_frame_image, first_frame_url)
+        last = _fliq_images(last_frame_image, last_frame_url)
+        payload = registry.call("Fliq", "video.i2v.build", first=first, last=last, **kwargs)
+        return _request("Fliq", "video.submit", payload)
+
+
+class FliqR2VConfig:
+    @classmethod
+    def INPUT_TYPES(cls):
+        return _fliq_video_inputs("r2v")
+
+    RETURN_TYPES = ("MEDIAHUB_VIDEO_REQUEST",)
+    RETURN_NAMES = ("request",)
+    FUNCTION = "build"
+    CATEGORY = "MediaHub/Provider/Fliq/Video"
+
+    def build(self, image=None, image_urls="", **kwargs):
+        images = _fliq_images(image, image_urls)
+        payload = registry.call("Fliq", "video.r2v.build", images=images, **kwargs)
+        return _request("Fliq", "video.submit", payload)
+
+
 class MediaHubGenerateImage:
     @classmethod
     def INPUT_TYPES(cls): return {"required": {"api_key": KEY_INPUT, "request": ("MEDIAHUB_IMAGE_REQUEST", {"forceInput": True})}}
@@ -523,6 +648,9 @@ class MediaHubAPIKey:
 
 
 NODE_CLASS_MAPPINGS = {
+    "FliqT2IConfig": FliqT2IConfig, "FliqI2IConfig": FliqI2IConfig,
+    "FliqT2VConfig": FliqT2VConfig, "FliqI2VConfig": FliqI2VConfig,
+    "FliqR2VConfig": FliqR2VConfig,
     "MiniMaxCNT2IConfig": MiniMaxCNT2IConfig, "MiniMaxCNI2IConfig": MiniMaxCNI2IConfig,
     "AgnesImage21T2IConfig": AgnesImage21T2IConfig, "AgnesImage21I2IConfig": AgnesImage21I2IConfig,
     "SeedVolcengineT2IConfig": SeedVolcengineT2IConfig, "SeedVolcengineI2IConfig": SeedVolcengineI2IConfig,
@@ -538,6 +666,9 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "FliqT2IConfig": "Fliq Text to Image Config", "FliqI2IConfig": "Fliq Image to Image Config",
+    "FliqT2VConfig": "Fliq Text to Video Config", "FliqI2VConfig": "Fliq Image to Video Config",
+    "FliqR2VConfig": "Fliq Reference to Video Config",
     "MiniMaxCNT2IConfig": "MiniMax CN T2I Config", "MiniMaxCNI2IConfig": "MiniMax CN I2I Config",
     "AgnesImage21T2IConfig": "Agnes Image 2.1 T2I Config", "AgnesImage21I2IConfig": "Agnes Image 2.1 I2I Config",
     "SeedVolcengineT2IConfig": "Seed Volcengine T2I Config", "SeedVolcengineI2IConfig": "Seed Volcengine I2I Config",

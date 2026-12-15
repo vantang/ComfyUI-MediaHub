@@ -1,0 +1,9 @@
+{
+  "1": {"class_type":"MediaHubAPIKey","inputs":{"api_key":""}},
+  "2": {"class_type":"PrimitiveStringMultiline","inputs":{"value":"Use the colors from Image 1 in a moving landscape"}},
+  "3": {"class_type":"LoadImage","inputs":{"image":"example.png"}},
+  "4": {"class_type":"FliqR2VConfig","inputs":{"prompt":["2",0],"image":["3",0],"task":"reference","model":"dreamina-seedance-2-5-flash-261115","resolution":"480p","ratio":"16:9","duration":5,"dynamic_range":"sdr","person_generation":"allow_adult","generate_audio":false}},
+  "5": {"class_type":"MediaHubSubmitVideo","inputs":{"api_key":["1",0],"request":["4",0]}},
+  "6": {"class_type":"MediaHubResolveVideo","inputs":{"api_key":["1",0],"job":["5",0]}},
+  "7": {"class_type":"SaveVideo","inputs":{"video":["6",0],"filename_prefix":"fliq_r2v","format":"auto","codec":"auto"}}
+}
