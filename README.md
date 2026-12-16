@@ -100,13 +100,13 @@ As of 2026-12-16, the latest active Registry version was 0.1.0. Version
 
 ### Manual Installation
 
-Clone this repository into `ComfyUI/custom_nodes`, install its dependencies
-with the Python environment used by ComfyUI, and restart ComfyUI:
+Start in the ComfyUI directory containing `custom_nodes/` and activate the
+Python environment used by ComfyUI. Run the following, then restart ComfyUI.
 
 ```bash
-cd /path/to/ComfyUI/custom_nodes
+cd custom_nodes
 git clone https://github.com/vantang/ComfyUI-MediaHub.git
-/path/to/ComfyUI/python -m pip install -r ComfyUI-MediaHub/requirements.txt
+python -m pip install -r ComfyUI-MediaHub/requirements.txt
 ```
 
 After restart, find nodes under the `MediaHub` category. Importable workflows

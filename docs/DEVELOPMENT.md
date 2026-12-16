@@ -8,20 +8,19 @@ supported; Agnes image integration targets Image 2.1 only.
 
 ## Local Environment
 
-- Repository:
-  `/Users/vantang/Projects/02_Study/ComfyUI-MediaHub`
-- Development symlink:
-  `~/ComfyUI/custom_nodes/ComfyUI-MediaHub`
-- ComfyUI Python:
-  `~/ComfyUI/.venv/bin/python`
-- ComfyUI URL:
-  `http://127.0.0.1:8000`
-- ComfyUI log:
-  `~/ComfyUI/user/comfyui_8000.log`
-- ComfyUI source:
-  `/Users/vantang/ComfyUI-Installs/ComfyUI/ComfyUI`
-- Local API credentials:
-  `.api_env` (git-ignored)
+Run development commands from the MediaHub repository root (`.`). Keep local
+API credentials in `./.api_env` (git-ignored, mode `0600`).
+
+The following paths are relative to the ComfyUI data directory, which contains
+`custom_nodes/` and `user/`:
+
+- Development symlink: `custom_nodes/ComfyUI-MediaHub` points to the repository root.
+- ComfyUI Python: `.venv/bin/python` in the tested macOS setup.
+- Startup log: `user/comfyui_8000.log` for port 8000.
+- Local URL: `http://127.0.0.1:8000`.
+
+ComfyUI Desktop may keep its source in a separate directory. Use the ComfyUI
+path in the startup log to locate the source root containing `main.py`.
 
 Changing Python `INPUT_TYPES` requires a ComfyUI backend restart. Changing
 `js/mediahub.js` requires a browser refresh.

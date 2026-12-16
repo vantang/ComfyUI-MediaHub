@@ -61,12 +61,13 @@ API Key ---------------------------> Provider-neutral execution nodes
 截至 2026-12-16，Registry 最新激活版本为 0.1.0，0.1.1 仍待审核。
 详见[发布状态](docs/RELEASE_METADATA.md)。
 
-手动安装：
+手动安装时，请进入包含 `custom_nodes/` 的 ComfyUI 目录，激活 ComfyUI 使用的
+Python 环境，再执行以下命令。
 
 ```bash
-cd /path/to/ComfyUI/custom_nodes
+cd custom_nodes
 git clone https://github.com/vantang/ComfyUI-MediaHub.git
-/path/to/ComfyUI/python -m pip install -r ComfyUI-MediaHub/requirements.txt
+python -m pip install -r ComfyUI-MediaHub/requirements.txt
 ```
 
 重启 ComfyUI 后，从 `MediaHub` 分类添加节点。可导入工作流位于

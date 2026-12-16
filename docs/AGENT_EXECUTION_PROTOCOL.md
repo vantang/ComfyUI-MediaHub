@@ -89,15 +89,10 @@ A provider/task path is complete only after these stages:
 
 ## Local Development Baseline
 
-- Repository: `/Users/vantang/Projects/02_Study/ComfyUI-MediaHub`
-- Development symlink:
-  `/Users/vantang/ComfyUI/custom_nodes/ComfyUI-MediaHub`
-- ComfyUI code:
-  `/Users/vantang/ComfyUI-Installs/ComfyUI/ComfyUI`
-- ComfyUI Python: `/Users/vantang/ComfyUI/.venv/bin/python3`
-- ComfyUI URL: `http://127.0.0.1:8000`
-- Primary startup log: `/Users/vantang/ComfyUI/user/comfyui_8000.log`
-- Credentials: repository-local `.api_env`, git-ignored, mode `0600`
+Run commands from the MediaHub repository root (`.`). Keep credentials in
+`./.api_env` (git-ignored, mode `0600`). See the [local environment guide](DEVELOPMENT.md#local-environment)
+for the ComfyUI runtime, source and development symlink. Read
+`user/comfyui_8000.log` relative to the ComfyUI data directory before diagnosis.
 
 The current machine uses macOS/MPS and has a known unrelated NumPy/OpenCV
 startup warning. Confirm that MediaHub loads independently before attributing
