@@ -72,7 +72,7 @@ owned by `pyproject.toml` and become visible on the Node page after publishing.
 Recommended GitHub description:
 
 ```text
-Cloud generative media API nodes for ComfyUI
+Local ComfyUI extension for direct provider API calls. No MediaHub proxy server involved.
 ```
 
 Recommended topics:
@@ -91,12 +91,10 @@ Add provider topics only for providers included in the first public release.
 
 ## Metadata Still Needed in User Documentation
 
-- English and Chinese one-paragraph product description
 - Exact supported provider/operation matrix
 - Provider account and API-key acquisition links
 - Installation through ComfyUI Manager/Registry and manual fallback
 - Minimum tested ComfyUI/frontend/Python versions
-- API-key serialization warning
 - One image quick-start workflow and one video quick-start workflow
 - Troubleshooting for regional endpoints, provider errors, and network access
 - Support and issue-reporting route

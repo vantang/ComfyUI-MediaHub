@@ -4,7 +4,20 @@
 [问题与支持](https://github.com/vantang/ComfyUI-MediaHub/issues) ·
 [参与贡献](CONTRIBUTING.md)
 
-ComfyUI MediaHub 将云端图片和视频生成 API 接入可组合的 ComfyUI 工作流。
+ComfyUI MediaHub 是用于直连 Provider API 的本地 ComfyUI 扩展，不经过
+MediaHub 中转服务器。
+
+## 隐私与安全边界
+
+MediaHub Cloud 是在用户本地运行的 ComfyUI 扩展，不是 SaaS 服务。MediaHub
+不运营用于处理用户请求的代理、中转或托管后端。
+
+API 请求和 API Key 由用户本地 ComfyUI runtime 直接发送到所选 Provider，例如
+MiniMax、Agnes、火山引擎或阿里云百炼；它们不会发送到任何 MediaHub 自有服务器。
+
+但在节点中填写 API Key 并不等于安全凭据存储。ComfyUI 可能会把节点输入值写入
+workflow JSON 或生成媒体的元数据。分享 workflow 或媒体文件前，请清空 API Key
+并检查导出内容。环境变量或其他安全本地凭据输入目前尚未实现。
 
 ## 项目目标
 
@@ -68,9 +81,11 @@ git clone https://github.com/vantang/ComfyUI-MediaHub.git
 
 ## API Key 风险
 
-密码控件只负责屏幕遮罩。ComfyUI 仍可能把 API Key 写入 workflow JSON 或生成
-媒体元数据。分享 workflow 或媒体文件前请清空 Key、检查导出内容，并在怀疑泄漏
-时立即吊销和轮换 Key。
+密码控件只负责屏幕遮罩。请求会从用户本地 ComfyUI runtime 直达所选 Provider，
+但 ComfyUI 仍可能把 API Key 写入 workflow JSON 或生成媒体元数据。分享 workflow
+或媒体文件前请清空 Key、检查导出内容，并在怀疑泄漏时立即吊销和轮换 Key。
+
+环境变量或其他安全本地凭据输入目前尚未实现。
 
 ## 参与贡献
 

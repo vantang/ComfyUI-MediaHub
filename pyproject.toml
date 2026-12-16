@@ -1,7 +1,7 @@
 [project]
 name = "mediahub-cloud"
 version = "0.1.1"
-description = "Cloud generative media API nodes for ComfyUI"
+description = "Local ComfyUI extension for direct provider API calls. No MediaHub proxy server involved."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"

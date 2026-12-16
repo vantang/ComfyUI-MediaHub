@@ -5,7 +5,7 @@
 <h1 align="center">ComfyUI MediaHub</h1>
 
 <p align="center">
-  Connect cloud image and video generation APIs to composable ComfyUI workflows.
+  Local ComfyUI extension for direct provider API calls. No MediaHub proxy server involved.
 </p>
 
 <p align="center">
@@ -15,6 +15,22 @@
 </p>
 
 ![ComfyUI MediaHub banner](assets/mediahub-banner.png)
+
+## Privacy & Security
+
+MediaHub Cloud is a local ComfyUI extension for calling external generative
+media APIs. It is not a SaaS service. MediaHub does not operate a proxy, relay,
+or hosted backend for your requests.
+
+Your API requests and API keys are sent directly from your local ComfyUI runtime
+to the provider you select, such as MiniMax, Agnes, Volcengine, or Alibaba Cloud
+Bailian. They are not sent to any MediaHub-owned server.
+
+However, entering an API key in a node is not secure credential storage. ComfyUI
+may serialize node input values into workflow JSON or generated-media metadata.
+Before sharing a workflow or generated file, remove the API key and inspect the
+exported content. Environment-variable or other secure local credential input is
+not implemented yet.
 
 ## Why MediaHub
 
@@ -117,7 +133,8 @@ disconnect Load Image and enter its URL in the Fliq config node.
 
 ## API Key Security
 
-The inline password control masks the key on screen only. ComfyUI may still
+The inline password control masks the key on screen only. Requests go directly
+from your local ComfyUI runtime to the selected provider, but ComfyUI may still
 serialize the API key into workflow JSON or generated-media metadata.
 
 Before sharing a workflow or generated file:
@@ -126,7 +143,8 @@ Before sharing a workflow or generated file:
 - Inspect exported workflow JSON and metadata.
 - Revoke and rotate any key that may have been exposed.
 
-Secure local credential storage is not implemented yet.
+Environment-variable or other secure local credential input is not implemented
+yet.
 
 ## Contributing
 
