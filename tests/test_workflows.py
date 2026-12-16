@@ -11,7 +11,7 @@ def test_every_api_fixture_has_a_user_workflow():
     fixtures = {path.name.replace("_prompt.json", "") for path in (ROOT / "tests/fixtures").glob("*_prompt.json")}
     examples = {path.name.replace("_preview.json", "") for path in (ROOT / "examples").glob("*_preview.json")}
     assert fixtures == examples
-    assert len(fixtures) == 18
+    assert len(fixtures) == 23
 
 
 def test_user_workflow_widget_values_match_custom_node_contracts():

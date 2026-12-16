@@ -1,0 +1,7 @@
+{
+  "1": {"class_type":"MediaHubAPIKey","inputs":{"api_key":""}},
+  "2": {"class_type":"PrimitiveStringMultiline","inputs":{"value":"Watercolor illustration of a paper boat"}},
+  "3": {"class_type":"FliqT2IConfig","inputs":{"prompt":["2",0],"model":"dola-seedream-5-0-flash-260915","size":"2K","background":"opaque","resolution":"1K","aspect_ratio":"1:1","quality":"auto","moderation":"auto","complexity":"default","custom_size":"2816x1584","n":1}},
+  "4": {"class_type":"MediaHubGenerateImage","inputs":{"api_key":["1",0],"request":["3",0]}},
+  "5": {"class_type":"PreviewImage","inputs":{"images":["4",0]}}
+}

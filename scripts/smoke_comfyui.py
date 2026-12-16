@@ -86,6 +86,8 @@ def validate_workflow(
     result = request_json(f"{base_url}/prompt", {"prompt": workflow})
     node_errors = result.get("node_errors") or {}
     if node_errors:
+        if api_key:
+            raise RuntimeError(f"ComfyUI rejected {workflow_path.name}. Check ComfyUI locally.")
         raise RuntimeError(
             f"ComfyUI rejected {workflow_path.name}:\n"
             + json.dumps(node_errors, ensure_ascii=False, indent=2)
@@ -100,8 +102,9 @@ def main() -> int:
     parser.add_argument(
         "--live",
         action="store_true",
-        help="Use MINIMAX_CN_API_KEY from .api_env and wait for a real result.",
+        help="Use provider credentials from .api_env and wait for real results.",
     )
+    parser.add_argument("--fliq", action="store_true", help="Run only Fliq fixtures")
     args = parser.parse_args()
     base_url = args.base_url.rstrip("/")
 
@@ -112,21 +115,26 @@ def main() -> int:
 
         results = []
         for workflow_path in WORKFLOWS:
+            is_fliq = workflow_path.name.startswith("fliq_")
+            if args.fliq and not is_fliq:
+                continue
+            if args.live and is_fliq and not args.fliq:
+                continue
             workflow = json.loads(workflow_path.read_text())
             node_classes = sorted(
                 {
                     node["class_type"]
                     for node in workflow.values()
-                    if node["class_type"].startswith(("MediaHub", "MiniMax", "Agnes"))
+                    if node["class_type"].startswith(("MediaHub", "MiniMax", "Agnes", "Fliq"))
                 }
             )
             api_key = ""
             if args.live:
-                key_name = (
-                    "AGNES_API_KEY"
-                    if workflow_path.name.startswith("agnes_")
-                    else "MINIMAX_CN_API_KEY"
-                )
+                key_name = {
+                    "fliq": "FLIQ_API_KEY", "agnes": "AGNES_API_KEY",
+                    "minimax": "MINIMAX_CN_API_KEY", "seed": "ARK_API_KEY",
+                    "wan": "DASHSCOPE_API_KEY", "happyhorse": "DASHSCOPE_API_KEY",
+                }[workflow_path.name.split("_", 1)[0]]
                 api_key = env.get(key_name, "")
                 if not api_key:
                     raise RuntimeError(f"{key_name} is empty or missing in .api_env")
@@ -142,11 +150,7 @@ def main() -> int:
                 history = wait_for_prompt(base_url, prompt_id)
                 status = history.get("status") or {}
                 if status.get("status_str") != "success":
-                    messages = status.get("messages") or []
-                    raise RuntimeError(
-                        f"Live {label} prompt failed:\n"
-                        + json.dumps(messages, ensure_ascii=False, indent=2)
-                    )
+                    raise RuntimeError(f"Live {label} prompt failed. Check ComfyUI history locally.")
                 outputs = history.get("outputs") or {}
                 if not outputs:
                     raise RuntimeError(f"Live {label} prompt completed without outputs")

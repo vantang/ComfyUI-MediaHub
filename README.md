@@ -41,6 +41,7 @@ The first release is planned to include:
 | Agnes | Image 2.1 T2I, I2I | Video 2.0 T2V, I2V, multi-image, keyframes |
 | Seed Volcengine | Seedream T2I, I2I | Seedance T2V, I2V, first/last-frame video |
 | Alibaba Cloud Bailian CN | Wan image generation/editing | Wan T2V/I2V and HappyHorse T2V/I2V |
+| [Fliq](docs/providers/fliq/README.md) | Seedream T2I/I2I, Nano Banana and GPT Image T2I | Seedance, HappyWan, Gemini Omni, Kling and Veo T2V, I2V and references where supported |
 
 Provider availability, model access, pricing, regional endpoints, and accepted
 parameters are controlled by each provider. Final first-release capabilities
@@ -102,6 +103,17 @@ for every supported provider path are available in [`examples/`](examples/).
 
 Provider-specific reference snapshots and implementation notes are stored under
 [`docs/providers/`](docs/providers/).
+
+### Using Fliq
+
+Import a [text-to-image](examples/fliq_t2i_preview.json),
+[image-to-image](examples/fliq_i2i_preview.json), [text-to-video](examples/fliq_t2v_preview.json),
+[image-to-video](examples/fliq_i2v_preview.json) or [reference video](examples/fliq_r2v_preview.json)
+workflow. Create a key in the [Fliq console](https://letsfliq.com/docs), enter it
+in `MediaHub API Key` and select a model under `MediaHub/Provider/Fliq`.
+The examples use blank keys. Running with a funded key incurs [usage charges](https://letsfliq.com/models).
+For local inputs select your own image in Load Image. To use a hosted image,
+disconnect Load Image and enter its URL in the Fliq config node.
 
 ## API Key Security
 

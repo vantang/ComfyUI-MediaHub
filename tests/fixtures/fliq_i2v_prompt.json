@@ -1,0 +1,9 @@
+{
+  "1": {"class_type":"MediaHubAPIKey","inputs":{"api_key":""}},
+  "2": {"class_type":"PrimitiveStringMultiline","inputs":{"value":"The camera moves forward slowly"}},
+  "3": {"class_type":"LoadImage","inputs":{"image":"example.png"}},
+  "4": {"class_type":"FliqI2VConfig","inputs":{"prompt":["2",0],"first_frame_image":["3",0],"mode":"first_frame","model":"dreamina-seedance-2-0-mini-260615","resolution":"720p","ratio":"adaptive","duration":5,"dynamic_range":"sdr","person_generation":"allow_adult","generate_audio":false}},
+  "5": {"class_type":"MediaHubSubmitVideo","inputs":{"api_key":["1",0],"request":["4",0]}},
+  "6": {"class_type":"MediaHubResolveVideo","inputs":{"api_key":["1",0],"job":["5",0]}},
+  "7": {"class_type":"SaveVideo","inputs":{"video":["6",0],"filename_prefix":"fliq_i2v","format":"auto","codec":"auto"}}
+}

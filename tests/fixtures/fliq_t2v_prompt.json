@@ -1,0 +1,8 @@
+{
+  "1": {"class_type":"MediaHubAPIKey","inputs":{"api_key":""}},
+  "2": {"class_type":"PrimitiveStringMultiline","inputs":{"value":"A paper boat drifts down a stream"}},
+  "3": {"class_type":"FliqT2VConfig","inputs":{"prompt":["2",0],"model":"happywan","resolution":"480p","ratio":"16:9","duration":5,"dynamic_range":"sdr","person_generation":"allow_adult","generate_audio":false}},
+  "4": {"class_type":"MediaHubSubmitVideo","inputs":{"api_key":["1",0],"request":["3",0]}},
+  "5": {"class_type":"MediaHubResolveVideo","inputs":{"api_key":["1",0],"job":["4",0]}},
+  "6": {"class_type":"SaveVideo","inputs":{"video":["5",0],"filename_prefix":"fliq_t2v","format":"auto","codec":"auto"}}
+}

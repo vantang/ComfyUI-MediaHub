@@ -1,5 +1,5 @@
 from ..core.registry import registry
-from . import agnes, happyhorse_bailian_cn, minimax_cn, seed_volcengine, wan_bailian_cn
+from . import agnes, fliq, happyhorse_bailian_cn, minimax_cn, seed_volcengine, wan_bailian_cn
 
 
 def register_providers() -> None:
@@ -8,6 +8,7 @@ def register_providers() -> None:
     seed_volcengine.register(registry)
     wan_bailian_cn.register(registry)
     happyhorse_bailian_cn.register(registry)
+    fliq.register(registry)
 
 
 register_providers()
