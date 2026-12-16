@@ -2,6 +2,16 @@
 
 Last updated: 2026-12-16
 
+## v0.1.1 release checks (2026-12-16)
+
+- Isolated source export from 9cb1a6a with package version 0.1.1. All 81
+  targeted and 297 full tests passed. Python compilation, JavaScript syntax
+  and 46 workflow JSON checks passed.
+- Fresh ComfyUI 0.48.2 CPU backend with only MediaHub enabled, using the
+  bundled example.png also copied to 1.jpg. All 23 API fixtures reached
+  empty-key validation, including all five Fliq workflows. Paid generation,
+  download recovery and billing remain unverified.
+
 ## Fliq verification (2026-12-16)
 
 - [Fliq](providers/fliq/README.md) adds five config nodes for text and

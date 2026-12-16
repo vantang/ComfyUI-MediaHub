@@ -33,7 +33,7 @@ without pretending that different providers have identical APIs.
 
 ## Supported Providers
 
-The first release is planned to include:
+Version 0.1.1 includes the following integrations:
 
 | Provider | Image | Video |
 | --- | --- | --- |
@@ -44,8 +44,8 @@ The first release is planned to include:
 | [Fliq](docs/providers/fliq/README.md) | Seedream T2I/I2I, Nano Banana and GPT Image T2I | Seedance, HappyWan, Gemini Omni, Kling and Veo T2V, I2V and references where supported |
 
 Provider availability, model access, pricing, regional endpoints, and accepted
-parameters are controlled by each provider. Final first-release capabilities
-remain subject to release verification.
+parameters are controlled by each provider. Fliq workflows have passed schema
+checks. Paid generation and downloads still need live verification.
 
 ## Design
 

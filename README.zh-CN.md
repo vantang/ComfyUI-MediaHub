@@ -15,7 +15,7 @@ ComfyUI，并通过清晰、可组合的节点提供给用户。
 够多。我们诚恳欢迎更多朋友提交 Pull Request、提出 Issue、补充文档和测试；也
 欢迎 Coding Agent 参与开发，只要遵守项目结构、解耦规则和验证要求。
 
-## 首发计划支持
+## 0.1.1 版支持的供应商
 
 | Provider | 图片 | 视频 |
 | --- | --- | --- |
@@ -25,8 +25,8 @@ ComfyUI，并通过清晰、可组合的节点提供给用户。
 | [Fliq](docs/providers/fliq/README.md) | Seedream 文生图和图生图，Nano Banana 和 GPT Image 文生图 | Seedance、HappyWan、Gemini Omni、Kling 和 Veo 文生视频，部分型号支持图片与参考素材输入 |
 | 阿里云百炼 CN | Wan 图片生成/编辑 | Wan T2V/I2V、HappyHorse T2V/I2V |
 
-实际可用模型、区域、价格、账号权限和参数由 Provider 决定。首发最终能力以发布
-前验证结果为准。
+实际可用模型、区域、价格、账号权限和参数由 Provider 决定。Fliq 工作流已通过
+结构校验，付费生成与下载仍待实测。
 
 ## 架构
 
