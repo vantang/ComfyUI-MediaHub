@@ -1,12 +1,12 @@
 # Release Metadata
 
-Last reviewed: 2026-06-13
+Last reviewed: 2026-12-16
 
 This file records the public metadata and decisions required before publishing
 ComfyUI-MediaHub to Comfy Registry. It must never contain publishing tokens or
 provider API keys.
 
-## Confirmed
+## Release snapshot (2026-12-16 11:51 UTC+8)
 
 | Field | Value |
 | --- | --- |
@@ -16,10 +16,14 @@ provider API keys.
 | Registry publisher status | Active |
 | Display name | `ComfyUI MediaHub` |
 | Immutable Registry node ID | `mediahub-cloud` |
-| Current version | `0.1.0` |
-| Registry status | Node active; `0.1.0` accepted and initially pending Registry processing |
-| GitHub Release | `https://github.com/vantang/ComfyUI-MediaHub/releases/tag/v0.1.0` |
-| ComfyUI-Manager PR | `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` |
+| Project version | `0.1.1` |
+| GitHub Release | [v0.1.1](https://github.com/vantang/ComfyUI-MediaHub/releases/tag/v0.1.1) |
+| Registry submission | [0.1.1](https://api.comfy.org/nodes/mediahub-cloud/versions/0.1.1) · `NodeVersionStatusPending` |
+| Registry node | [mediahub-cloud](https://api.comfy.org/nodes/mediahub-cloud) · `NodeStatusActive` |
+| Latest active Registry version | `0.1.0` · `NodeVersionStatusActive` |
+| ComfyUI-Manager PR | `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` merged on 2026-06-16 |
+| Registry extraction follow-up | `https://github.com/Comfy-Org/registry-backend/issues/185` |
+| Manager extraction symptom follow-up | `https://github.com/Comfy-Org/ComfyUI-Manager/issues/3044` |
 | License | MIT |
 | Python requirement | `>=3.10` |
 | Documentation URL | `https://github.com/vantang/ComfyUI-MediaHub#readme` |
@@ -28,9 +32,18 @@ provider API keys.
 
 ## Post-Publish Follow-Up
 
-The immutable Registry node ID is `mediahub-cloud`. Version `0.1.0` is
-published and immutable. Its CDN package is available; complete the clean
-installation check after the version status leaves `NodeVersionStatusPending`.
+The [0.1.1 submission](https://github.com/vantang/ComfyUI-MediaHub/actions/runs/49711744846)
+succeeded. Check for activation before verifying a clean Manager installation
+of 0.1.1. Record the installed version and whether Manager lists the nodes.
+
+### 0.1.0 history
+
+On 2026-06-13, GitHub Actions run `27470314727` published 0.1.0. Registry
+scanning flagged the video download request with the informational
+`any-network-requests` tag. After manual review, the version was confirmed
+active on 2026-06-17. Node extraction was still pending on 2026-07-03
+(Registry #185, Manager #3044, "No nodes found"). The current extraction
+status has not been verified.
 
 ### Compatibility Floor
 
@@ -60,6 +73,9 @@ The initial assets are hosted from this repository:
 The Registry publisher page currently only exposes the publisher display name.
 Node description, source, documentation, support, icon, and banner metadata are
 owned by `pyproject.toml` and become visible on the Node page after publishing.
+The Registry still showed "Cloud generative media API nodes for ComfyUI" on
+2026-12-16. The revised description below is a local change made after the
+0.1.1 release. Include it in the next version and verify the public listing.
 
 ## Required Accounts and Secrets
 
@@ -112,6 +128,4 @@ Add provider topics only for providers included in the first public release.
 6. Publish only from a clean, fully verified commit. Create a Git tag and
    GitHub Release after confirming the immutable Registry version.
 
-Version `0.1.0` completed these checks and was published by GitHub Actions
-workflow run `27470314727` on 2026-06-13. Future releases must increment the
-version because Registry versions are immutable.
+Increment the version for each new submission. Registry versions are immutable.

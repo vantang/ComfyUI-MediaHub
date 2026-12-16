@@ -55,8 +55,11 @@ API Key ---------------------------> Provider-neutral execution nodes
 
 ## 安装
 
-首个公开版本发布后，可以通过 ComfyUI Registry / Manager 搜索节点 ID
-`mediahub-cloud` 安装。
+可以通过 ComfyUI Registry / Manager 搜索节点 ID
+[`mediahub-cloud`](https://registry.comfy.org/nodes/mediahub-cloud) 安装。
+
+截至 2026-12-16，Registry 最新激活版本为 0.1.0，0.1.1 仍待审核。
+详见[发布状态](docs/RELEASE_METADATA.md)。
 
 手动安装：
 

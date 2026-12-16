@@ -92,8 +92,11 @@ API Key -------------> MediaHub Resolve Video
 
 ### ComfyUI Registry / Manager
 
-Registry installation will be available after the first public release under
-the node ID `mediahub-cloud`.
+Install from the ComfyUI Registry / Manager using the node ID
+[`mediahub-cloud`](https://registry.comfy.org/nodes/mediahub-cloud).
+
+As of 2026-12-16, the latest active Registry version was 0.1.0. Version
+0.1.1 was pending review. See the [release status](docs/RELEASE_METADATA.md).
 
 ### Manual Installation
 

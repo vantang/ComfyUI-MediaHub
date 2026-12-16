@@ -2,6 +2,18 @@
 
 Last updated: 2026-12-16
 
+## v0.1.1 publication (2026-12-16)
+
+- [GitHub Release v0.1.1](https://github.com/vantang/ComfyUI-MediaHub/releases/tag/v0.1.1)
+  and the Registry submission both use `10e124a122ff9b7371a89d810cd30eaf22014429`.
+- [Main CI](https://github.com/vantang/ComfyUI-MediaHub/actions/runs/49711742042)
+  and [Registry publication](https://github.com/vantang/ComfyUI-MediaHub/actions/runs/49711744846)
+  succeeded. The submission returned a download URL.
+- At 11:51 UTC+8 on 2026-12-16, the [version API](https://api.comfy.org/nodes/mediahub-cloud/versions/0.1.1)
+  reported `NodeVersionStatusPending` for 0.1.1. The [Registry node](https://api.comfy.org/nodes/mediahub-cloud)
+  was active with 0.1.0 as its latest active version. A clean Manager
+  installation of 0.1.1 remains unverified.
+
 ## v0.1.1 release checks (2026-12-16)
 
 - Isolated source export from 9cb1a6a with package version 0.1.1. All 81
@@ -28,15 +40,26 @@ Last updated: 2026-12-16
 - Remaining verification requires authorized Fliq credits. Check local data
   URLs and hosted references, output downloads and billing in a live run.
 
-## Product Status
+## Registry history (0.1.0)
 
-- Published: Comfy Registry node `mediahub-cloud` is active and version `0.1.0`
-  was accepted on 2026-06-13. The version API initially reported
-  `NodeVersionStatusPending` while Registry processing completed.
+- Registry accepted 0.1.0 on 2026-06-13. Its status was confirmed as
+  `NodeVersionStatusActive` on 2026-06-17.
 - GitHub Release `v0.1.0` is published and points to the Registry source commit
   `d9c1e3841097575ffc2ae159790c52625ef79ce9`.
 - ComfyUI-Manager registration PR
-  `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` is open.
+  `https://github.com/Comfy-Org/ComfyUI-Manager/pull/2986` was merged on
+  2026-06-16.
+- Registry node extraction for `mediahub-cloud` `0.1.0` was still pending on
+  2026-06-28; follow-up issue:
+  `https://github.com/Comfy-Org/registry-backend/issues/185`.
+- On 2026-07-03, extraction was still pending. A follow-up comment was added
+  to registry-backend issue `185`, and a ComfyUI-Manager cross-link issue was
+  opened for the visible "No nodes found" UI symptom:
+  `https://github.com/Comfy-Org/ComfyUI-Manager/issues/3044`.
+- The December version check did not establish the current extraction status.
+
+## Product Status
+
 - Implemented: MiniMax CN Text-to-Image, Image-to-Image, Text-to-Video,
   Image-to-Video (I2V/FL2V/S2V); Agnes Image 2.1 T2I/I2I; Agnes Video 2.0
   T2V/I2V/multi-image/keyframes; Seed Volcengine Seedream T2I/I2I, Seedance
@@ -230,7 +253,11 @@ Release-candidate verification on 2026-06-13:
 
 - Comfy Registry publish workflow run `27470314727` completed successfully;
   Registry API reports `mediahub-cloud` as active and exposes the `0.1.0`
-  version package while its version status is initially pending.
+  version package.
+- Registry automated scanning initially flagged the expected video-download
+  `requests.get(...)` call in `mediahub/core/services.py` with the informational
+  `any-network-requests` admin tag. Manual review completed and version `0.1.0`
+  is now active.
 - The published CDN archive downloaded successfully, contained the expected 55
   files, and contained no credentials, tests, scripts, internal docs, or output
   media.
